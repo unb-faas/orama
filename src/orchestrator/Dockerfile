@@ -1,12 +1,19 @@
-FROM index.docker.io/library/node:20-bookworm-slim
+FROM index.docker.io/library/node:22-slim
 LABEL application="Orama"
 LABEL maintainer="University of Brasilia"
 LABEL component="Orchestrator"
 WORKDIR "/orchestrator/src"
-RUN apt-get update && apt-get -y install curl grep unzip zip rsync && apt-get clean
-RUN npm install terraform-latest@1.3.7
-RUN ln -s /root/.terraform/terraform  /usr/local/bin/terraform
-COPY src/package.json /orchestrator/src
-RUN npm install
+ARG TERRAFORM_VERSION=1.3.7
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl grep unzip zip rsync \
+    && ARCH=$(dpkg --print-architecture) \
+    && curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_${ARCH}.zip" -o /tmp/terraform.zip \
+    && unzip -q /tmp/terraform.zip -d /usr/local/bin \
+    && rm -f /tmp/terraform.zip \
+    && chmod +x /usr/local/bin/terraform \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+COPY src/package.json /orchestrator/src/package.json
+RUN npm install --omit=dev --omit=optional --no-audit --no-fund && npm cache clean --force
 COPY . /orchestrator
 ENTRYPOINT [ "node", "index.js" ]

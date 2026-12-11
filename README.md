@@ -115,6 +115,7 @@ To use this framework it is necessary to have accounts in the providers that you
   - (required) KAFKA_BROKER_PORT=9092
   - (required) KAFKA_CONTROLLER_PORT=9093
   - (required) KAFKA_EXTERNAL_PORT=9094
+  - (optional) TERRAFORM_VERSION=1.3.7
   - (optional) EXTERNAL_KAFKA_HOST=`[public/LAN IP or DNS, required only for remote benchmarker-worker instances]`
   - (required) POSTGRES_DB=`[database]`
   - (required) POSTGRES_USER=`[database user]`
