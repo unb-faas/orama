@@ -28,7 +28,7 @@ import {
   Select,
   MenuItem,
   IconButton
-} from '@material-ui/core';
+} from '@mui/material';
 import AceEditor from "react-ace";
 
 // Importação dos modos e temas necessários
@@ -53,7 +53,7 @@ const TABLE_HEAD = [
   { id: '' }
 ];
 
-const moment = require('moment');  
+import moment from 'moment';  
 
 // ----------------------------------------------------------------------
 
@@ -152,9 +152,9 @@ const CodePrediction = (props) => {
     setControl(!control);
   };
 
-  useEffect(async() => {
-    await predict()
-  },[control]); 
+  useEffect(() => {
+    predict();
+  }, [control]);
 
   useEffect(() => {
   },[predictions]);

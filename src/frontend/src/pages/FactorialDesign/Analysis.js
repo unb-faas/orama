@@ -33,12 +33,12 @@ import {
         TableRow,
         TableHead,
         TableBody
-} from '@material-ui/core';
-import { LoadingButton } from '@material-ui/lab';
+} from '@mui/material';
+import { LoadingButton } from '@mui/lab';
 
 import { merge } from 'lodash';
 import ReactApexChart from 'react-apexcharts';
-import { useTheme, styled } from '@material-ui/core/styles';
+import { useTheme, styled } from '@mui/material/styles';
 import Scrollbar from '../../components/Scrollbar';
 import Page from '../../components/Page';
 import {api} from '../../services';

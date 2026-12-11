@@ -8,7 +8,7 @@ import arrowBackOutline from '@iconify/icons-eva/arrow-back-outline';
 import dashboardOutlined from '@iconify/icons-ant-design/dashboard-outlined';
 import { useState , useEffect} from 'react';
 import { Link as RouterLink , useParams} from 'react-router-dom';
-import { useTheme, styled } from '@material-ui/core/styles';
+import { useTheme, styled } from '@mui/material/styles';
 // material
 
 import {
@@ -41,7 +41,7 @@ import {
   CircularProgress,
   CardContent,
   CardHeader
-} from '@material-ui/core';
+} from '@mui/material';
 // components
 import { useConfirm } from 'material-ui-confirm';
 import Page from '../../components/Page';
@@ -77,7 +77,7 @@ const RootStyle = styled(Toolbar)(({ theme }) => ({
 
 
 
-const moment = require('moment');  
+import moment from 'moment';  
 
 // ----------------------------------------------------------------------
 

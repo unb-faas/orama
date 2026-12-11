@@ -29,13 +29,13 @@ import {
         FormControl,
         Select,
         InputLabel
-} from '@material-ui/core';
-import { LoadingButton } from '@material-ui/lab';
+} from '@mui/material';
+import { LoadingButton } from '@mui/lab';
 import Page from '../../components/Page';
 import {api} from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
 
-const moment = require('moment');  
+import moment from 'moment';  
 
 // ----------------------------------------------------------------------
 

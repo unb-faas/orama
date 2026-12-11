@@ -7,7 +7,7 @@ import moreVerticalFill from '@iconify/icons-eva/more-vertical-fill';
 import graphIcon from '@iconify/icons-flat-ui/graph';
 
 // material
-import { Menu, MenuItem, IconButton, ListItemIcon, ListItemText } from '@material-ui/core';
+import { Menu, MenuItem, IconButton, ListItemIcon, ListItemText } from '@mui/material';
 import { useConfirm } from 'material-ui-confirm';
 import {api} from '../../../services';
 import { withSnackbar } from '../../../hooks/withSnackbar';

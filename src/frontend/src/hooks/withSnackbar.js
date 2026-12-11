@@ -1,6 +1,6 @@
-import Slide from "@material-ui/core/Slide";
-import Snackbar from "@material-ui/core/Snackbar";
-import Alert from "@material-ui/lab/Alert";
+import Slide from "@mui/material/Slide";
+import Snackbar from "@mui/material/Snackbar";
+import Alert from "@mui/lab/Alert";
 import React, { useState } from "react";
 
 export const withSnackbar = WrappedComponent => 

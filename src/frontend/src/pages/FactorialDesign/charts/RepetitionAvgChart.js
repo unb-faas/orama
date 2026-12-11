@@ -1,9 +1,9 @@
 import { merge } from 'lodash';
 import ReactApexChart from 'react-apexcharts';
-import { useTheme } from '@material-ui/core/styles';
+import { useTheme } from '@mui/material/styles';
 
 // material
-import { Typography, Box, Grid } from '@material-ui/core';
+import { Typography, Box, Grid } from '@mui/material';
 //
 import { BaseOptionChart } from '../../../components/charts';
 

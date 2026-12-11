@@ -26,7 +26,7 @@ import {
   TablePagination,
   Tooltip,
   CircularProgress
-} from '@material-ui/core';
+} from '@mui/material';
 import LinearProgress from '@mui/material/LinearProgress';
 
 // components

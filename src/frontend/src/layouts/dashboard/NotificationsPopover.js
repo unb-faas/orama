@@ -1,4 +1,3 @@
-import faker from 'faker';
 import PropTypes from 'prop-types';
 import { noCase } from 'change-case';
 import { useRef, useState } from 'react';
@@ -9,7 +8,7 @@ import bellFill from '@iconify/icons-eva/bell-fill';
 import clockFill from '@iconify/icons-eva/clock-fill';
 import doneAllFill from '@iconify/icons-eva/done-all-fill';
 // material
-import { alpha } from '@material-ui/core/styles';
+import { alpha } from '@mui/material/styles';
 import {
   Box,
   List,
@@ -24,7 +23,7 @@ import {
   ListSubheader,
   ListItemAvatar,
   ListItemButton
-} from '@material-ui/core';
+} from '@mui/material';
 // utils
 import { mockImgAvatar } from '../../utils/mockImages';
 // components
@@ -35,7 +34,7 @@ import MenuPopover from '../../components/MenuPopover';
 
 const NOTIFICATIONS = [
   {
-    id: faker.datatype.uuid(),
+    id: 'notif-1',
     title: 'Your order is placed',
     description: 'waiting for shipping',
     avatar: null,
@@ -44,8 +43,8 @@ const NOTIFICATIONS = [
     isUnRead: true
   },
   {
-    id: faker.datatype.uuid(),
-    title: faker.name.findName(),
+    id: 'notif-2',
+    title: 'Orama User',
     description: 'answered to your comment on the Minimal',
     avatar: mockImgAvatar(2),
     type: 'friend_interactive',
@@ -53,7 +52,7 @@ const NOTIFICATIONS = [
     isUnRead: true
   },
   {
-    id: faker.datatype.uuid(),
+    id: 'notif-3',
     title: 'You have new message',
     description: '5 unread messages',
     avatar: null,
@@ -62,7 +61,7 @@ const NOTIFICATIONS = [
     isUnRead: false
   },
   {
-    id: faker.datatype.uuid(),
+    id: 'notif-4',
     title: 'You have new mail',
     description: 'sent from Guido Padberg',
     avatar: null,
@@ -71,7 +70,7 @@ const NOTIFICATIONS = [
     isUnRead: false
   },
   {
-    id: faker.datatype.uuid(),
+    id: 'notif-5',
     title: 'Delivery processing',
     description: 'Your order is being shipped',
     avatar: null,

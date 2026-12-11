@@ -82,13 +82,11 @@ services:
     restart: always
     environment:
       - ENVIRONMENT=${ENVIRONMENT}
-      - DANGEROUSLY_DISABLE_HOST_CHECK=true
-      - REACT_APP_PORT=3000
-      - REACT_APP_BACKEND_URL=${BACKEND_URL:-/backend/api/v1}
-      - REACT_APP_BENCHMARKER_URL=${BENCHMARKER_URL:-/benchmarker/}
-      - REACT_APP_ORCHESTRATOR_URL=${ORCHESTRATOR_URL:-/orchestrator/}
-      - REACT_APP_HALSTEADER_URL=${HALSTEADER_URL:-/halsteader/}
-      - REACT_APP_PREDICTOR_URL=${PREDICTOR_URL:-/predictor/}
+      - VITE_BACKEND_URL=${BACKEND_URL:-/backend/api/v1}
+      - VITE_BENCHMARKER_URL=${BENCHMARKER_URL:-/benchmarker/}
+      - VITE_ORCHESTRATOR_URL=${ORCHESTRATOR_URL:-/orchestrator/}
+      - VITE_HALSTEADER_URL=${HALSTEADER_URL:-/halsteader/}
+      - VITE_PREDICTOR_URL=${PREDICTOR_URL:-/predictor/}
       
   backend:
     container_name: "orama-backend-${ENVIRONMENT}"

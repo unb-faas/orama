@@ -23,7 +23,7 @@ import {
   TableContainer,
   TablePagination,
   CircularProgress
-} from '@material-ui/core';
+} from '@mui/material';
 // components
 import Page from '../../components/Page';
 import Scrollbar from '../../components/Scrollbar';
@@ -42,7 +42,7 @@ const TABLE_HEAD = [
   { id: '' }
 ];
 
-const moment = require('moment');  
+import moment from 'moment';  
 
 // ----------------------------------------------------------------------
 

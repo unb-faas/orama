@@ -8,7 +8,7 @@ import playCircleFilled from '@iconify/icons-ant-design/play-circle-filled';
 import tableOutlined from '@iconify/icons-ant-design/table-outlined';
 import stopCircleFill from '@iconify/icons-bi/stop-circle-fill';
 // material
-import { Menu, MenuItem, IconButton, ListItemIcon, ListItemText } from '@material-ui/core';
+import { Menu, MenuItem, IconButton, ListItemIcon, ListItemText } from '@mui/material';
 import { useConfirm } from 'material-ui-confirm';
 import {api} from '../../../services';
 import { withSnackbar } from '../../../hooks/withSnackbar';

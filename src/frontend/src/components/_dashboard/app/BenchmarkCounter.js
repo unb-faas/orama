@@ -1,8 +1,8 @@
 import { Icon } from '@iconify/react';
 import testIcon from '@iconify/icons-grommet-icons/test';
 // material
-import { alpha, styled } from '@material-ui/core/styles';
-import { Card, Typography } from '@material-ui/core';
+import { alpha, styled } from '@mui/material/styles';
+import { Card, Typography } from '@mui/material';
 import { useState, useEffect } from 'react';
 
 // utils

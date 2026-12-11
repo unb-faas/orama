@@ -2,7 +2,7 @@ import { Icon } from '@iconify/react';
 import dashboardOutlined from '@iconify/icons-ant-design/dashboard-outlined';
 import chevronCompactDown from '@iconify/icons-bi/chevron-compact-down';
 import alertCircleFill from '@iconify/icons-eva/alert-circle-fill';
-import { useTheme } from '@material-ui/core/styles';
+import { useTheme } from '@mui/material/styles';
 
 import { filter } from 'lodash';
 
@@ -33,9 +33,8 @@ import {
     TableHead,
     Tooltip,
     MenuItem
-  } from '@material-ui/core';
+  } from '@mui/material';
   import { useState } from 'react';
-import { exec } from 'apexcharts';
 import {api} from '../../services';
 
 function a11yProps(index) {

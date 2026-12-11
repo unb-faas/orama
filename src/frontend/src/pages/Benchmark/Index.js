@@ -20,7 +20,7 @@ import {
   TablePagination,
   Tooltip,
   CircularProgress
-} from '@material-ui/core';
+} from '@mui/material';
 import LinearProgress from '@mui/material/LinearProgress';
 
 // components
@@ -45,7 +45,7 @@ const TABLE_HEAD = [
   { id: '' }
 ];
 
-const moment = require('moment');  
+import moment from 'moment';  
 
 // ----------------------------------------------------------------------
 

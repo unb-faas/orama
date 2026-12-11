@@ -8,7 +8,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 
 // material
-import { styled } from '@material-ui/core/styles';
+import { styled } from '@mui/material/styles';
 import {
   Box,
   Toolbar,
@@ -18,7 +18,7 @@ import {
   OutlinedInput,
   InputAdornment,
   Button
-} from '@material-ui/core';
+} from '@mui/material';
 
 // ----------------------------------------------------------------------
 

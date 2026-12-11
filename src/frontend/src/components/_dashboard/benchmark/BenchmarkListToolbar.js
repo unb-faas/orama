@@ -7,7 +7,7 @@ import sharpCompare from '@iconify/icons-ic/sharp-compare';
 import { useNavigate } from 'react-router-dom';
 
 // material
-import { styled } from '@material-ui/core/styles';
+import { styled } from '@mui/material/styles';
 import {
   Box,
   Toolbar,
@@ -17,7 +17,7 @@ import {
   OutlinedInput,
   InputAdornment,
   Switch
-} from '@material-ui/core';
+} from '@mui/material';
 import React from 'react';
 
 // ----------------------------------------------------------------------

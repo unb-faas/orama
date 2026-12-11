@@ -29,7 +29,7 @@ import {
   CircularProgress,
   Link as Links,
   Tooltip
-} from '@material-ui/core';
+} from '@mui/material';
 // components
 import Page from '../../components/Page';
 import Scrollbar from '../../components/Scrollbar';

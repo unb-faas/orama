@@ -1,6 +1,6 @@
 import { merge } from 'lodash';
 import ReactApexChart from 'react-apexcharts';
-import { useTheme, styled } from '@material-ui/core/styles';
+import { useTheme, styled } from '@mui/material/styles';
 
 // material
 
