@@ -17,8 +17,8 @@ const logStream = rfs.createStream(`${dirLogFiles}/${serviceName}.log`, {
 });
 
 const limiter = rateLimit({
-  windowMs: 1 * 5 * 1000, // 1 minute
-  max: 10000, // 1000 requests,
+  windowMs: 1 * 5 * 1000, // 5 seconds
+  limit: 10000, // 10000 requests
 });
 
 module.exports = (app) => {

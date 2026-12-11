@@ -1,6 +1,5 @@
 const fs = require('fs')
 const hasha = require('hasha');
-const swaggerAutogen = require('swagger-autogen')()
 const environment = require("../config/environment");
 const swaggerUi = require("swagger-ui-express")
 const swaggerOutput = "swagger.json"
@@ -22,6 +21,12 @@ const outputInitialSettings = {
   },
 }
 async function generateOutput () {
+  let swaggerAutogen;
+  try {
+    swaggerAutogen = require('swagger-autogen')();
+  } catch (err) {
+    return;
+  }
   await swaggerAutogen(outputTempFile, endpointsFiles, outputInitialSettings)  
     
   if (!fs.existsSync(outputTempFile)) {    
