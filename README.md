@@ -14,6 +14,7 @@ This project is the result of **Leonardo Rebouças de Carvalho**'s PhD, under th
 ## Architecture
 
 The Orama framework is composed by the following components running in Docker:
+ - Gateway: an Nginx reverse proxy that exposes the Frontend and all service APIs under a single unified entrypoint (no `HOSTNAME` configuration required);
  - Frontend: a Node.Js + React application;
  - Backend: a Node.js + Express + Swagger application that receives and process requests from other services;
  - Database: a Postgres standalone instance;
@@ -97,14 +98,12 @@ To use this framework it is necessary to have accounts in the providers that you
 
 ## How to use
 
-Tip: Dont use `localhost` as your IP_ADDRESS.
 - Clone this project
 - Enter `src` folder
-- Create a .env file and fill with (check .env-example file):
+- Create a `.env` file and fill with (check `.env-example` file):
 
   - (required) COMPOSE_PROJECT_NAME=dev
   - (required) WORKER_NAME=`[a name for your worker, for example: default]`
-  - (required) HOSTNAME=`[IP ADDRESS]`
   - (required) ENVIRONMENT=`[your environment name, for example: dev]`
   - (required) FRONTEND_PORT=3000
   - (required) BACKEND_PORT=3001
@@ -115,17 +114,11 @@ Tip: Dont use `localhost` as your IP_ADDRESS.
   - (required) DATABASE_PORT=5432
   - (required) KAFKA_BROKER_PORT=9092
   - (required) KAFKA_CONTROLLER_PORT=9093
-  - (required) KAFKA_URL=${HOSTNAME}:9092
-  - (required) KAFKA_HOST=${HOSTNAME}
-  - (required) BACKEND_URL=http://${HOSTNAME}:${BACKEND_PORT}/backend/api/v1
-  - (required) BENCHMARKER_URL=http://${HOSTNAME}:${BENCHMARKER_PORT}/
-  - (required) ORCHESTRATOR_URL=http://${HOSTNAME}:${ORCHESTRATOR_PORT}/
-  - (required) HALSTEADER_URL=http://${HOSTNAME}:${HALSTEADER_PORT}/
-  - (required) PREDICTOR_URL=http://${HOSTNAME}:${PREDICTOR_PORT}/
+  - (required) KAFKA_EXTERNAL_PORT=9094
+  - (optional) EXTERNAL_KAFKA_HOST=`[public/LAN IP or DNS, required only for remote benchmarker-worker instances]`
   - (required) POSTGRES_DB=`[database]`
   - (required) POSTGRES_USER=`[database user]`
   - (required) POSTGRES_PASSWORD=`[database password]`
-  - (required) DATABASE_HOST=${HOSTNAME}
   - (optional) AWS_ACCESS_KEY_ID=`[your AWS access key id]`
   - (optional) AWS_SECRET_ACCESS_KEY=`[your AWS access key]`
   - (optional) GCP_JSON_FILE=`[path to your GCP access json file]`
@@ -139,16 +132,17 @@ Tip: Dont use `localhost` as your IP_ADDRESS.
   - (optional) IBMCLOUD_API_KEY=`[your IBM Cloud API key]`
 - Execute: `docker compose up -d`
 - Execute: `docker compose exec backend knex seed:run`
-- Open your Brownser and type: http://localhost:3000
+- Open your Browser and type: http://localhost:3000
 
 ## How to configure a remote benchmark worker
 
-- Clone this project
+- On the main Orama host, set `EXTERNAL_KAFKA_HOST` in `src/.env` to the host's reachable IP or DNS name and restart Kafka (`docker compose up -d kafka`).
+- On the remote worker machine, clone this project
 - Enter `src` folder
-- Create a .env file and fill with (check .env.example file):
+- Create a `.env` file and fill with (check `.env.worker.example` file):
   - (required) ENVIRONMENT=`[your environment name, for example: dev]`
   - (required) BACKEND_URL=http://`[IP ADDRESS]`:3001/backend/api/v1
-  - (required) KAFKA_URL=`[IP ADDRESS]`:9092
+  - (required) KAFKA_URL=`[IP ADDRESS]`:9094
   - (required) WORKER_NAME=`[a name for your worker, for example: default]`
 - Execute: `docker compose -f docker-compose-worker.yaml up -d`
 

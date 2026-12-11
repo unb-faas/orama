@@ -1,0 +1,87 @@
+> **AI-Assisted Documentation Notice:** This document was generated with the assistance of AI based on a static architectural and source-code analysis of the Orama Framework repository.
+
+# Orama Framework — Implemented Features & Architecture
+
+## 1. System Overview
+
+**Orama** is a distributed Function-as-a-Service (FaaS) evaluation, benchmarking, statistical analysis, and runtime/cost prediction framework. It supports provisioning and deprovisioning cloud use-case environments via Terraform, executing distributed HTTP load tests via Apache JMeter and Apache Kafka, analyzing results using $2^k$ factorial design and t-tests, extracting static code complexity metrics via Halstead analysis, and predicting execution duration and cloud cost using a pre-trained Bidirectional LSTM (BLSTM) model.
+
+### 1.1 Service Topology
+
+Defined in [`src/docker-compose.yaml`](../src/docker-compose.yaml) and [`src/docker-compose-worker.yaml`](../src/docker-compose-worker.yaml):
+
+| Service | Container / Tech Stack | Port (Default) | Role |
+| :--- | :--- | :--- | :--- |
+| **Gateway** | Nginx (`nginx:1.27-alpine`) | `3000` -> `80` | Reverse proxy ([`nginx.conf`](../src/nginx/nginx.conf)) exposing Frontend and all APIs (`/backend/`, `/orchestrator/`, `/benchmarker/`, `/halsteader/`, `/predictor/`, `/csvs/`, `/jsons/`, `/reports/`) under a single origin. |
+| **Frontend** | React 17, Material-UI v5 (beta), ApexCharts, Ace Editor | Internal `3000` | Web dashboard for managing providers, use cases, benchmarks, workers, factorial designs, and ML predictions using relative proxy paths. |
+| **Backend** | Node.js, Express, Knex.js, KafkaJS, Swagger Autogen | `3001` | Core REST API (`/backend/api/v1`), PostgreSQL persistence, Kafka producer/consumer, statistical analysis, and internal service coordination via Docker DNS. |
+| **Database** | PostgreSQL 13 (`postgres:13-alpine`) | `5432` | Relational and JSON/JSONB persistence (`tb_provider`, `tb_usecase`, `tb_benchmark`, `tb_benchmark_execution`, `tb_benchmark_execution_partial_result`, `tb_factorial_design`, `tb_worker`). |
+| **Orchestrator** | Node.js, Express, Terraform CLI, Shell scripts | `3200` | Packages FaaS artifacts (`.zip`), runs `terraform init/apply/destroy`, parses logs for status, and extracts Terraform output URLs. |
+| **Benchmarker** | Node.js, Express, Apache JMeter | `3100` | Standalone/local JMeter execution and HTML/CSV report generation service. |
+| **Benchmarker Worker** | Node.js, KafkaJS, Apache JMeter | N/A (Kafka) | Distributed worker node (can run locally via Docker DNS or remotely via `docker-compose-worker.yaml`) that sends heartbeats and executes JMeter slices from Kafka topics. |
+| **Kafka** | Apache Kafka 3.7.0 (KRaft mode) | `9092` / `9093` / `9094` | Dual-listener message broker (`INTERNAL://kafka:9092` for local containers, `EXTERNAL://:9094` for remote workers) handling `WorkersHealth`, job dispatch, and partial results. |
+| **Halsteader** | Python, Flask, Pygments, `multimetric` | `5001` -> `3000` | Extracts Halstead complexity, maintainability index, and TIOBE-style metrics from source code. |
+| **Predictor** | Python, Flask, TensorFlow/Keras, scikit-learn, pandas | `5002` -> `5000` | Serves runtime predictions (`/predict_duration`) using a pre-trained BLSTM model (`model_BLSTM.keras`), `LabelEncoder`, and `StandardScaler`. |
+
+---
+
+## 2. Database Schema & Persistence
+
+Managed via Knex migrations in [`src/backend/src/database/migrations/`](../src/backend/src/database/migrations/) and seeds in [`src/backend/src/database/seeds/`](../src/backend/src/database/seeds/):
+
+- **`tb_provider`**: Stores cloud providers (`id`, `name`, `acronym` with unique index, `active`, `costs` JSONB). Seeded with AWS, GCP, Azure, Alibaba Cloud, and IBM Cloud pricing tiers (`hit`, `gb_s`, `vcpu_s`).
+- **`tb_usecase`**: Stores deployable/non-deployable use cases (`id`, `name`, `acronym`, `active`, `provisionable`, `parameters` JSON, `urls` JSON, `provision_started_at`, `provision_finished_at`, `unprovision_started_at`, `unprovision_finished_at`, `id_provider` FK).
+- **`tb_benchmark`**: Stores benchmark configurations (`id`, `name`, `description`, `concurrences` JSON, `repetitions`, `parameters` JSON, `activation_url`, `warm_up`, `seconds_between_concurrences`, `seconds_between_concurrences_majored_by_concurrence`, `seconds_between_repetitions`, `timeout`, `id_usecase` FK).
+- **`tb_benchmark_execution`**: Stores execution runs (`id`, `date`, `started_at`, `finished_at`, `finished`, `results` JSON, `id_benchmark` FK).
+- **`tb_benchmark_execution_partial_result`**: Stores per-worker partial JMeter results (`id`, `concurrence`, `repetition`, `requests`, `worker_uuid`, `created_at`, `results` JSON, `id_benchmark_execution` FK).
+- **`tb_factorial_design`**: Stores $2^k$ factorial experiment definitions (`id`, `name`, `date`, `benchmarks` JSON).
+- **`tb_worker`**: Stores registered benchmark workers (`id`, `uuid` with unique index, `name`, `role`, `active`, `created_at`, `last_up_at`).
+
+---
+
+## 3. Core Implemented Functionalities
+
+### 3.1 Cloud Provider & Cost Configuration
+- **CRUD API & UI**: Full management of cloud providers (`/backend/api/v1/provider`) in [`ProviderController.js`](../src/backend/src/controllers/ProviderController.js) and [`src/frontend/src/pages/Provider/`](../src/frontend/src/pages/Provider/).
+- **Pricing Metadata**: Providers store region/tier-specific pricing (`costs` JSONB column) used by the Frontend Code Prediction view to estimate monetary cost per invocation batch.
+
+### 3.2 Use-Case Management & Infrastructure Orchestration
+- **28 Pre-built Use Cases** in [`src/use-cases/`](../src/use-cases/):
+  - **Calculators (5)**: `lambdacalc`, `gcfcalc`, `azfcalc`, `alicalc`, `icecalc`.
+  - **Database APIs (5)**: `lambda2dynamodb`, `gcf2firestore`, `azf2cosmosdb`, `ali2tablestore`, `ice2cloudant`.
+  - **Object Storage APIs (5)**: `lambda2s3`, `gcf2gcstorage`, `azf2blobstorage`, `ali2oss`, `ice2cos`.
+  - **Genetic Sequence Aligners (13)**: Hirschberg sequence alignment across FaaS and IaaS flavors (`lambdaaligner`, `ec2aligner`, `gcfaligner`, `gcaligner`, `azfaligner`, `azurealigner`, `icealigner`, plus `n2f*` variants).
+- **Automated Provisioning & Deprovisioning**:
+  - Orchestrator endpoints (`/provision/:id/:usecase`, `/unprovision/:id/:usecase`, `/status/:id/:usecase`, `/urls/:id/:usecase`, `/getlog/:id/:usecase/:type`) in [`ScriptsController.js`](../src/orchestrator/src/controllers/ScriptsController.js) and [`LogController.js`](../src/orchestrator/src/controllers/LogController.js).
+  - [`provision.sh`](../src/orchestrator/scripts/provision.sh) zips FaaS source directories, injects cloud credentials (`AWS_*`, `AZURE_*`, `GCP_*`, `ALICLOUD_*`, `IBMCLOUD_API_KEY`) and `TF_VAR_*` parameters, runs `terraform init` and `terraform apply -auto-approve`, and writes logs to `/logs/{id}/{usecase}/provision.log`.
+  - [`getStatus.sh`](../src/orchestrator/scripts/getStatus.sh) parses Terraform logs into 7 states (`0` Not provisioned through `6` Error on unprovision).
+- **Static Code Metrics Extraction**:
+  - `GET /backend/api/v1/usecase/:id/getMetrics` ([`UseCaseController.js`](../src/backend/src/controllers/UseCaseController.js)) reads all non-`.pyc` files under `use-cases/{acronym}/faas`, sends them to Halsteader (`/analyze`), and exports a downloadable JSON file under `/jsons/`.
+
+### 3.3 Distributed Benchmarking & Worker Scheduling
+- **Benchmark Configuration & Execution**:
+  - CRUD + `GET /benchmark/:id/play` and `GET /benchmark/:id/stop` in [`BenchmarkController.js`](../src/backend/src/controllers/BenchmarkController.js).
+  - Supports optional warm-up request (`warm_up`), configurable concurrency lists (`concurrences.list`), multiple repetitions (`repetitions`), inter-concurrence and inter-repetition delays (including concurrency-scaled delays), and request timeouts.
+- **Kafka-Based Work Distribution**:
+  - [`WorkerController.js`](../src/backend/src/controllers/WorkerController.js) consumes heartbeats from Kafka topic `WorkersHealth` to maintain active worker health in `tb_worker`.
+  - [`WorkerSchedulerController.js`](../src/backend/src/controllers/WorkerSchedulerController.js) queries active healthy workers, splits `concurrence` requests evenly across workers (assigning remainder to worker 0), and publishes JMeter job payloads to each worker's UUID Kafka topic.
+  - [`benchmarker_worker`](../src/benchmarker_worker/src/) consumes jobs from its UUID topic, executes JMeter (`runBenchmark.sh` with `default_get.jmx`, `default_post.jmx`, `default_put.jmx`), and streams partial results back via Kafka (`BenchmarkExecutionPartialResultController.js`).
+  - Timeout safeguard: If partial results do not arrive within 300 polling attempts (5 minutes), `WorkerSchedulerController` synthesizes `500` timeout partial results so the execution does not hang indefinitely.
+
+### 3.4 Execution Results, Visualization & Export
+- **Execution Tracking & Series**: `BenchmarkExecutionController.js` provides paginated execution lists, real-time progress calculation (`execution_percent`), `requestCounter`, and `series` endpoints.
+- **Cross-Benchmark Comparison**: `GET /benchmarkExecution?compare=...` aggregates average latency and failure rates across concurrency levels for multiple benchmarks, with an option to exclude failed requests (`despise_errors=true`).
+- **Report & Data Export**: `GET /benchmarkExecution/:id/downloadFile/:type` exports execution results; `benchmarker` also exposes JMeter HTML report generation (`/generateReport/...`, `/generateReportByCsv/:uuid/`).
+
+### 3.5 Statistical Analysis ($2^k$ Factorial Design & t-Tests)
+- Implemented in [`FactorialDesignController.js`](../src/backend/src/controllers/FactorialDesignController.js) and [`utils/factorial.js`](../src/backend/src/utils/factorial.js), visualized in [`src/frontend/src/pages/FactorialDesign/Analysis.js`](../src/frontend/src/pages/FactorialDesign/Analysis.js):
+  - Validates that 2 benchmarks share matching concurrency levels and repetition counts.
+  - Computes a $2^2$ factorial design matrix (factors: Provider and Concurrency), main effects, interaction effect, Sum of Squares (SS), percentage of variation explained ($q_A, q_B, q_{AB}, q_e$), and confidence intervals using `@stdlib/stats-base-dists-t-quantile`.
+
+### 3.6 Halstead Analysis & ML Runtime/Cost Prediction
+- **Halsteader Service** ([`src/halsteader/src/app.py`](../src/halsteader/src/app.py)): Uses Pygments to detect language and `multimetric` CLI to compute Halstead metrics (`volume`, `difficulty`, `effort`, `time`, `bugs`, `vocabulary`, `total_operands`, `distinct_operands`, `total_operators`, `distinct_operators`), `maintainability_index`, and TIOBE metrics.
+- **Predictor Service** ([`src/predictor/src/main.py`](../src/predictor/src/main.py)): Exposes `POST /predict_duration`, encoding `provider` and `input_level`, scaling features via `StandardScaler`, and running inference with `model_BLSTM.keras`.
+- **Frontend Code Prediction** ([`src/frontend/src/pages/Prediction/Index.js`](../src/frontend/src/pages/Prediction/Index.js)): Provides an Ace code editor where users input function code, concurrency, input level, invocation count, CPU, and memory, then view predicted execution durations across `lambda`, `gcf`, `azf`, and `afc` alongside estimated cloud costs.
+
+### 3.7 API Documentation
+- **Swagger UI**: Configured via `swagger-autogen` and `swagger-ui-express` across Backend (`/backend/api-doc`), Orchestrator, and Benchmarker.

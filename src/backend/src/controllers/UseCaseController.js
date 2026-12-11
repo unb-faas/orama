@@ -41,7 +41,7 @@ module.exports = (app) => {
           const fileUuid = uuid.v1() 
           const filepath = `/jsons/${fileUuid}.json` 
           fs.writeFileSync(filepath, JSON.stringify(consolidated))
-          const url = `${apis.urls('backend')}/../../..${filepath}` 
+          const url = filepath 
           status_code = 200
           return (res) ? res.status(status_code).json(url) : url;     
         }   

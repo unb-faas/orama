@@ -1,11 +1,11 @@
 import axios from "axios"
 
 const urls = {
-  backend: process.env.REACT_APP_BACKEND_URL,
-  orchestrator: process.env.REACT_APP_ORCHESTRATOR_URL,
-  benchmarker: process.env.REACT_APP_BENCHMARKER_URL,
-  halsteader: process.env.REACT_APP_HALSTEADER_URL,
-  predictor: process.env.REACT_APP_PREDICTOR_URL,
+  backend: process.env.REACT_APP_BACKEND_URL || '/backend/api/v1',
+  orchestrator: process.env.REACT_APP_ORCHESTRATOR_URL || '/orchestrator/',
+  benchmarker: process.env.REACT_APP_BENCHMARKER_URL || '/benchmarker/',
+  halsteader: process.env.REACT_APP_HALSTEADER_URL || '/halsteader/',
+  predictor: process.env.REACT_APP_PREDICTOR_URL || '/predictor/',
 }
 
 const backend = axios.create({
