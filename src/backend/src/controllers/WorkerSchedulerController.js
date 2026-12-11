@@ -7,6 +7,9 @@ module.exports = (app) => {
         return new Promise(async(resolve, reject) => {
             //  Get Active and Health Workers
             let workers = await getActiveWorkers()
+            if (!workers || workers.length === 0) {
+                return reject(new Error('No active healthy workers available'))
+            }
             
             //  Distribute the requests equally over the workers
             const slices = workers.length
@@ -33,16 +36,15 @@ module.exports = (app) => {
             workers = workers.filter(worker => worker.requests > 0)
 
             // Create a Kafka message for each Worker Job
-            workers.forEach(async worker => {
-                const tempPar = parameters
-                tempPar.requests = worker.requests
+            await Promise.all(workers.map(async worker => {
+                const tempPar = { ...parameters, requests: worker.requests }
                 await produce({
                     body:{
                         topic:worker.uuid,
                         content: {value:JSON.stringify({operation:'run','parameters':tempPar})}
                     }
                 })
-            })
+            }))
 
             // Wait until all jobs are done, that is, all partial result come
             let maxTentative = 300 //five minutes
@@ -51,9 +53,11 @@ module.exports = (app) => {
             while(requestBucket!=parameters.concurrence){
                 requestBucket = 0
                 partialResult = await app.controllers.BenchmarkExecutionPartialResultController.list({query:{size:999999, id_benchmark_execution:parameters.id, concurrence: parameters.concurrence, repetition:parameters.repetition}})
-                partialResult.data.forEach(result=>{
-                    requestBucket += result.requests
-                })
+                if (partialResult && Array.isArray(partialResult.data)) {
+                    partialResult.data.forEach(result=>{
+                        requestBucket += result.requests
+                    })
+                }
                 console.log(`Results received: ${requestBucket}/${parameters.concurrence} - Tentatives left: ${maxTentative}`)
                 await new Promise(resolve => setTimeout(resolve, 1000));
                 maxTentative--

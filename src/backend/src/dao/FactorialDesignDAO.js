@@ -72,11 +72,12 @@ const getPage = async (queryParams) => {
     return result;
 }
 
-const create = (params) => {
+const create = async (params) => {
     params.date = new Date().toISOString()
-    return conn(table)
+    const rows = await conn(table)
         .returning('id')
         .insert(params)
+    return rows.map(row => (typeof row === 'object' && row !== null && 'id' in row) ? row.id : row)
 }
 
 const update = (id,params) => {

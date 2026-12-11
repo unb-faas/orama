@@ -16,9 +16,15 @@ const bindKafkaConsumer = async (uuid, callback) =>{
         retry: { retries: 10 }, 
     })
     await consumer.connect()
-    await consumer.subscribe({ topic: uuid, fromBeginning: true }).catch(async ()=>{
-        setTimeout(async ()=>{await consumer.subscribe({ topic: uuid, fromBeginning: true })},2000)
-    })
+    for (let attempt = 1; attempt <= 5; attempt++) {
+        try {
+            await consumer.subscribe({ topic: uuid, fromBeginning: true })
+            break
+        } catch (err) {
+            if (attempt === 5) throw err
+            await new Promise(resolve => setTimeout(resolve, 2000))
+        }
+    }
     await consumer.run({
         eachMessage: callback,
     })    
