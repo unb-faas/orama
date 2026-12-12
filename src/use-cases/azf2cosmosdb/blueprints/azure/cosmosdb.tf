@@ -4,9 +4,9 @@ resource "azurerm_cosmosdb_account" "db" {
   resource_group_name = azurerm_resource_group.funcdeploy.name
   offer_type          = "Standard"
   kind                = "GlobalDocumentDB"
-  enable_free_tier    = true
+  free_tier_enabled    = true
 
-  enable_automatic_failover = true
+  automatic_failover_enabled = true
 
   capabilities {
     name = "EnableAggregationPipeline"

@@ -13,22 +13,21 @@ resource "azurerm_storage_account" "funcdeploy" {
 
 resource "azurerm_storage_container" "funcdeploy" {
   name                  = "contents"
-  storage_account_name  = azurerm_storage_account.funcdeploy.name
+  storage_account_id    = azurerm_storage_account.funcdeploy.id
   container_access_type = "private"
 }
 
 resource "azurerm_storage_container" "storage_container" {
  name = "orama-${var.USECASE}-${random_string.random.result}"
- storage_account_name = "${azurerm_storage_account.funcdeploy.name}"
+ storage_account_id    = azurerm_storage_account.funcdeploy.id
  container_access_type = "private"
 }
 
 resource "azurerm_storage_blob" "storage_blob" {
- name = "orama-${var.USECASE}-${random_string.random.result}.zip"
- storage_account_name = "${azurerm_storage_account.funcdeploy.name}"
- storage_container_name = "${azurerm_storage_container.storage_container.name}"
- type = "Block"
- source = var.funcget
+  name                 = "orama-${var.USECASE}-${random_string.random.result}.zip"
+  storage_container_id = azurerm_storage_container.storage_container.id
+  type                 = "Block"
+  source               = var.funcget
 }
 
 data "azurerm_storage_account_sas" "storage_sas" {
@@ -65,10 +64,19 @@ data "azurerm_storage_account_sas" "storage_sas" {
   }
 }
 
+resource "azurerm_log_analytics_workspace" "funcdeploy" {
+  name                = "orama-${var.USECASE}-${random_string.random.result}-law"
+  location            = azurerm_resource_group.funcdeploy.location
+  resource_group_name = azurerm_resource_group.funcdeploy.name
+  sku                 = "PerGB2018"
+  retention_in_days   = 30
+}
+
 resource "azurerm_application_insights" "funcdeploy" {
   name                = "orama-${var.USECASE}-${random_string.random.result}-appinsights"
   location            = azurerm_resource_group.funcdeploy.location
   resource_group_name = azurerm_resource_group.funcdeploy.name
+  workspace_id        = azurerm_log_analytics_workspace.funcdeploy.id
   application_type    = "web"
 
   # https://github.com/terraform-providers/terraform-provider-azurerm/issues/1303
@@ -111,17 +119,12 @@ resource "azurerm_application_insights" "funcdeploy" {
 ###
 ### Plan Linux
 ###
-resource "azurerm_app_service_plan" "funcdeploy-linux" {
+resource "azurerm_service_plan" "funcdeploy-linux" {
   name                = "orama-${var.USECASE}-${random_string.random.result}-functions-consumption-asp-linux"
   location            = azurerm_resource_group.funcdeploy.location
   resource_group_name = azurerm_resource_group.funcdeploy.name
-  kind                = "Linux"
-  reserved            = true
-
-  sku {
-    tier = "Standard"
-    size = "S1"
-  }
+  os_type             = "Linux"
+  sku_name            = "FC1"
 }
 
 ###
@@ -215,38 +218,88 @@ resource "azurerm_app_service_plan" "funcdeploy-linux" {
 ###
 ### Func Linux
 ###
-resource "azurerm_function_app" "funcdeploy-linux" {
-  name                       = "orama-${var.USECASE}-${random_string.random.result}-func-linux"
-  location                   = azurerm_resource_group.funcdeploy.location
-  resource_group_name        = azurerm_resource_group.funcdeploy.name
-  app_service_plan_id        = azurerm_app_service_plan.funcdeploy-linux.id
-  storage_account_name       = azurerm_storage_account.funcdeploy.name
-  storage_account_access_key = azurerm_storage_account.funcdeploy.primary_access_key
-  https_only                 = true
-  version                    = "~4"
-  os_type                    = "linux"
+resource "azurerm_function_app_flex_consumption" "funcdeploy-linux" {
+  name                = "orama-${var.USECASE}-${random_string.random.result}-func-linux"
+  location            = azurerm_resource_group.funcdeploy.location
+  resource_group_name = azurerm_resource_group.funcdeploy.name
+  service_plan_id     = azurerm_service_plan.funcdeploy-linux.id
+
+  storage_container_type      = "blobContainer"
+  storage_container_endpoint  = "${azurerm_storage_account.funcdeploy.primary_blob_endpoint}${azurerm_storage_container.funcdeploy.name}"
+  storage_authentication_type = "StorageAccountConnectionString"
+  storage_access_key          = azurerm_storage_account.funcdeploy.primary_access_key
+
+  runtime_name           = "node"
+  runtime_version        = "22"
+  maximum_instance_count = 100
+  instance_memory_in_mb  = 2048
+  https_only             = true
+
   app_settings = {
-      "AZURE_STORAGE_CONNECTION_STRING" = azurerm_storage_account.funcdeploy.primary_connection_string
-      "SCM_DO_BUILD_DURING_DEPLOYMENT" = true
-      "ENABLE_ORYX_BUILD" = true
-      "WEBSITE_RUN_FROM_PACKAGE" = "1"
-      "FUNCTIONS_WORKER_RUNTIME" = "node"
-      "APPINSIGHTS_INSTRUMENTATIONKEY" = "${azurerm_application_insights.funcdeploy.instrumentation_key}"
-      "APPLICATIONINSIGHTS_CONNECTION_STRING" = "InstrumentationKey=${azurerm_application_insights.funcdeploy.instrumentation_key};IngestionEndpoint=https://japaneast-0.in.applicationinsights.azure.com/"
-      "HASH" = "${filebase64sha256("${var.funcget}")}"
-      "WEBSITE_USE_ZIP" = "https://${azurerm_storage_account.funcdeploy.name}.blob.core.windows.net/${azurerm_storage_container.storage_container.name}/${azurerm_storage_blob.storage_blob.name}${data.azurerm_storage_account_sas.storage_sas.sas}"
-      "WEBSITE_RUN_FROM_PACKAGE" = "https://${azurerm_storage_account.funcdeploy.name}.blob.core.windows.net/${azurerm_storage_container.storage_container.name}/${azurerm_storage_blob.storage_blob.name}${data.azurerm_storage_account_sas.storage_sas.sas}"
+    "AZURE_STORAGE_CONNECTION_STRING"       = azurerm_storage_account.funcdeploy.primary_connection_string
+    "APPINSIGHTS_INSTRUMENTATIONKEY"        = "${azurerm_application_insights.funcdeploy.instrumentation_key}"
+    "APPLICATIONINSIGHTS_CONNECTION_STRING" = azurerm_application_insights.funcdeploy.connection_string
+    "HASH"                                  = "${filebase64sha256("${var.funcget}")}"
   }
 
- site_config {
-        linux_fx_version= "Node.js|18"        
-        ftps_state = "Disabled"
-    }
+  site_config {}
+}
 
-  # Enable if you need Managed Identity
-  # identity {
-  #   type = "SystemAssigned"
-  # }
+resource "terraform_data" "deploy-zip" {
+  triggers_replace = [
+    filebase64sha256(var.funcget),
+    azurerm_function_app_flex_consumption.funcdeploy-linux.id
+  ]
+
+  provisioner "local-exec" {
+    environment = {
+      DEPLOY_USER   = azurerm_function_app_flex_consumption.funcdeploy-linux.site_credential[0].name
+      DEPLOY_PASS   = azurerm_function_app_flex_consumption.funcdeploy-linux.site_credential[0].password
+      CLIENT_ID     = var.CLIENT_ID
+      CLIENT_SECRET = var.CLIENT_SECRET
+      TENANT_ID     = var.TENANT_ID
+      APP_NAME      = azurerm_function_app_flex_consumption.funcdeploy-linux.name
+      ZIP_PATH      = var.funcget
+    }
+    command = <<-EOT
+      for i in 1 2 3 4 5 6; do
+        STATUS=$(curl -sS -o /tmp/az_deploy.out -w "%%{http_code}" -X POST \
+          -u "$DEPLOY_USER:$DEPLOY_PASS" \
+          -H "Content-Type: application/zip" \
+          --data-binary "@$ZIP_PATH" \
+          "https://$APP_NAME.scm.azurewebsites.net/api/publish?RemoteBuild=true")
+        echo "OneDeploy basic-auth attempt $i: HTTP $STATUS"
+        if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 300 ]; then
+          cat /tmp/az_deploy.out
+          exit 0
+        fi
+        if [ "$STATUS" = "401" ] || [ "$STATUS" = "403" ]; then
+          TOKEN=$(curl -sS -X POST "https://login.microsoftonline.com/$TENANT_ID/oauth2/v2.0/token" \
+            -d "grant_type=client_credentials" \
+            -d "client_id=$CLIENT_ID" \
+            -d "client_secret=$CLIENT_SECRET" \
+            -d "scope=https://management.azure.com/.default" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); process.stdout.write(d.access_token || '')")
+          if [ -n "$TOKEN" ]; then
+            STATUS=$(curl -sS -o /tmp/az_deploy.out -w "%%{http_code}" -X POST \
+              -H "Authorization: Bearer $TOKEN" \
+              -H "Content-Type: application/zip" \
+              --data-binary "@$ZIP_PATH" \
+              "https://$APP_NAME.scm.azurewebsites.net/api/publish?RemoteBuild=true")
+            echo "OneDeploy bearer attempt $i: HTTP $STATUS"
+            if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 300 ]; then
+              cat /tmp/az_deploy.out
+              exit 0
+            fi
+          fi
+        fi
+        cat /tmp/az_deploy.out
+        sleep 10
+      done
+      exit 1
+    EOT
+  }
+
+  depends_on = [azurerm_function_app_flex_consumption.funcdeploy-linux]
 }
 
 ###
