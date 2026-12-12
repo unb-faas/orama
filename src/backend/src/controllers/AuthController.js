@@ -92,6 +92,25 @@ module.exports = () => {
 
   const me = async (req, res) => {
     const authHeader = req.headers.authorization || '';
+    if (authHeader.startsWith('Basic ')) {
+      try {
+        const decoded = Buffer.from(authHeader.slice(6), 'base64').toString('utf8');
+        const idx = decoded.indexOf(':');
+        if (idx !== -1) {
+          const username = decoded.slice(0, idx).trim();
+          const password = decoded.slice(idx + 1).trim();
+          const matched = parseConfiguredUsers().find(
+            (u) => u.username === username && u.password === password
+          );
+          if (matched) {
+            return res.json({ user: { username: matched.username } });
+          }
+        }
+      } catch {
+        // fall through to 401
+      }
+    }
+
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
     const payload = verifyToken(token);
 

@@ -12,16 +12,16 @@ Defined in [`src/docker-compose.yaml`](../src/docker-compose.yaml) and [`src/doc
 
 | Service | Container / Tech Stack | Port (Default) | Role |
 | :--- | :--- | :--- | :--- |
-| **Gateway** | Nginx (`nginx:1.27-alpine`) | `3000` -> `80` | Reverse proxy ([`nginx.conf`](../src/nginx/nginx.conf)) exposing Frontend and all APIs (`/backend/`, `/orchestrator/`, `/benchmarker/`, `/halsteader/`, `/predictor/`, `/csvs/`, `/jsons/`, `/reports/`) under a single origin. |
-| **Frontend** | React 18, Vite 6, Material-UI v5, ApexCharts 4, Ace Editor | Internal `3000` | Web dashboard (Orama++ UI, orange theme, collapsible sidebar, `AUTH_USERS` login) for managing providers, use cases, benchmarks, workers, factorial designs, and ML predictions using relative proxy paths. |
-| **Backend** | Node.js, Express, Knex.js, KafkaJS, Swagger Autogen | `3001` | Core REST API (`/backend/api/v1`), PostgreSQL persistence, Kafka producer/consumer, statistical analysis, and internal service coordination via Docker DNS. |
+| **Gateway** | Nginx (`nginx:1.27-alpine` + `apache2-utils` + `certbot`) | `80` (`ACME_PORT`), `3000 -> 8080` (`FRONTEND_PORT`), `443` (`HTTPS_PORT`) | Reverse proxy ([`entrypoint.sh`](../src/nginx/entrypoint.sh)) exposing Frontend and all APIs (`/backend/`, `/orchestrator/`, `/benchmarker/`, `/halsteader/`, `/predictor/`, `/csvs/`, `/jsons/`, `/reports/`) under a single origin, enforcing HTTP Basic Authentication from `AUTH_USERS` on all API routes. Port `80` handles Let's Encrypt ACME challenges and renewals; when `ENABLE_SSL=true` and `DOMAIN` is set, HTTP (`80` and `FRONTEND_PORT`) redirects to HTTPS (`HTTPS_PORT`, default `443`) with automatic 12-hour certificate renewal. |
+| **Frontend** | React 18, Vite 6, Material-UI v5, ApexCharts 4, Ace Editor | Internal `3000` | Web dashboard (Orama++ UI, orange theme, collapsible sidebar, `AUTH_USERS` login sending `Basic` auth headers) for managing providers, use cases, benchmarks, workers, factorial designs, and ML predictions using relative proxy paths. |
+| **Backend** | Node.js, Express, Knex.js, KafkaJS, Swagger Autogen | Internal `3001` | Core REST API (`/backend/api/v1`), PostgreSQL persistence, Kafka producer/consumer, statistical analysis, and internal service coordination via Docker DNS. |
 | **Database** | PostgreSQL 13 (`postgres:13-alpine`) | `5432` | Relational and JSON/JSONB persistence (`tb_provider`, `tb_usecase`, `tb_benchmark`, `tb_benchmark_execution`, `tb_benchmark_execution_partial_result`, `tb_factorial_design`, `tb_worker`). |
-| **Orchestrator** | Node.js, Express, Terraform CLI, Shell scripts | `3200` | Packages FaaS artifacts (`.zip`), runs `terraform init/apply/destroy`, parses logs for status, and extracts Terraform output URLs. |
-| **Benchmarker** | Node.js, Express, Apache JMeter | `3100` | Standalone/local JMeter execution and HTML/CSV report generation service. |
+| **Orchestrator** | Node.js, Express, Terraform CLI, Shell scripts | Internal `3200` | Packages FaaS artifacts (`.zip`), runs `terraform init/apply/destroy`, parses logs for status, and extracts Terraform output URLs. |
+| **Benchmarker** | Node.js, Express, Apache JMeter | Internal `3100` | Standalone/local JMeter execution and HTML/CSV report generation service. |
 | **Benchmarker Worker** | Node.js, KafkaJS, Apache JMeter | N/A (Kafka) | Distributed worker node (can run locally via Docker DNS or remotely via `docker-compose-worker.yaml`) that sends heartbeats and executes JMeter slices from Kafka topics. |
 | **Kafka** | Apache Kafka 3.7.0 (KRaft mode) | `9092` / `9093` / `9094` | Dual-listener message broker (`INTERNAL://kafka:9092` for local containers, `EXTERNAL://:9094` for remote workers) handling `WorkersHealth`, job dispatch, and partial results. |
-| **Halsteader** | Python, Flask, Pygments, `multimetric` | `5001` -> `3000` | Extracts Halstead complexity, maintainability index, and TIOBE-style metrics from source code. |
-| **Predictor** | Python, Flask, TensorFlow/Keras, scikit-learn, pandas | `5002` -> `5000` | Serves runtime predictions (`/predict_duration`) using a pre-trained BLSTM model (`model_BLSTM.keras`), `LabelEncoder`, and `StandardScaler`. |
+| **Halsteader** | Python, Flask, Pygments, `multimetric` | Internal `3000` | Extracts Halstead complexity, maintainability index, and TIOBE-style metrics from source code. |
+| **Predictor** | Python, Flask, TensorFlow/Keras, scikit-learn, pandas | Internal `5000` | Serves runtime predictions (`/predict_duration`) using a pre-trained BLSTM model (`model_BLSTM.keras`), `LabelEncoder`, and `StandardScaler`. |
 
 ---
 
@@ -89,4 +89,4 @@ Managed via Knex migrations in [`src/backend/src/database/migrations/`](../src/b
 - **Frontend Code Prediction** ([`src/frontend/src/pages/Prediction/Index.js`](../src/frontend/src/pages/Prediction/Index.js)): Provides a JavaScript Ace editor with debounced Halstead analysis, dynamic active providers loaded from `tb_provider` (highlighting the fastest provider and showing `N/A` for providers without a trained ML model), workload presets, a cost breakdown table (Requests, Memory, CPU, Total US$ with **Cheapest** badge), and a stacked cost comparison chart.
 
 ### 3.7 API Documentation
-- **Swagger UI**: Configured via `swagger-autogen` and `swagger-ui-express` across Backend (`/backend/api-doc`), Orchestrator, and Benchmarker.
+- **Swagger UI**: Configured via `swagger-autogen` and `swagger-ui-express` across Backend (`/backend/api-doc`), Orchestrator (`/orchestrator/api-doc`), and Benchmarker (`/benchmarker/api-doc`) behind the Nginx gateway, with relative `basePath` routing and `basicAuth` security definitions.

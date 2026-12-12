@@ -4,6 +4,7 @@ import axios from 'axios';
 
 const TOKEN_KEY = 'orama_auth_token';
 const USER_KEY = 'orama_auth_user';
+const BASIC_AUTH_KEY = 'orama_basic_auth';
 
 const backendBaseUrl = import.meta.env.VITE_BACKEND_URL || '/backend/api/v1';
 
@@ -11,6 +12,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
+  const [basicAuth, setBasicAuth] = useState(() => localStorage.getItem(BASIC_AUTH_KEY));
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem(USER_KEY);
@@ -19,24 +21,28 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
-  const [loading, setLoading] = useState(Boolean(localStorage.getItem(TOKEN_KEY)));
+  const [loading, setLoading] = useState(
+    Boolean(localStorage.getItem(TOKEN_KEY) && localStorage.getItem(BASIC_AUTH_KEY))
+  );
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(BASIC_AUTH_KEY);
     setToken(null);
+    setBasicAuth(null);
     setUser(null);
   }, []);
 
   useEffect(() => {
-    if (!token) {
+    if (!token || !basicAuth) {
       setLoading(false);
       return;
     }
 
     axios
       .get(`${backendBaseUrl}/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Basic ${basicAuth}` }
       })
       .then((res) => {
         if (res.data?.user) {
@@ -52,14 +58,21 @@ export function AuthProvider({ children }) {
       .finally(() => {
         setLoading(false);
       });
-  }, [token, logout]);
+  }, [token, basicAuth, logout]);
 
   const login = async (username, password) => {
-    const res = await axios.post(`${backendBaseUrl}/auth/login`, { username, password });
+    const encoded = btoa(`${username}:${password}`);
+    const res = await axios.post(
+      `${backendBaseUrl}/auth/login`,
+      { username, password },
+      { headers: { Authorization: `Basic ${encoded}` } }
+    );
     const { token: newToken, user: newUser } = res.data;
     localStorage.setItem(TOKEN_KEY, newToken);
     localStorage.setItem(USER_KEY, JSON.stringify(newUser));
+    localStorage.setItem(BASIC_AUTH_KEY, encoded);
     setToken(newToken);
+    setBasicAuth(encoded);
     setUser(newUser);
     return newUser;
   };
@@ -69,7 +82,7 @@ export function AuthProvider({ children }) {
       value={{
         user,
         token,
-        isAuthenticated: Boolean(token && user),
+        isAuthenticated: Boolean(token && basicAuth && user),
         loading,
         login,
         logout

@@ -6,19 +6,18 @@ const swaggerOutput = "swagger.json"
 const swaggerOutputTemp = "swagger_temp.json"
 const outputFile = `./src/swagger/${swaggerOutput}`
 const outputTempFile = `./src/swagger/${swaggerOutputTemp}`
-const host = `${environment.configuration.host}`
-const port = `${environment.configuration.port}`
 const basePath = `api/v${environment.configuration.apiVersion}`;
 const endpointsFiles = [`./src/backend/${basePath}/routes.js`]
-const keycloak_client_secret = environment.configuration.keycloak_client_secret
-const keycloak_url = environment.configuration.keycloak_url
 const outputInitialSettings = {
-  basePath: `/${basePath}/`,
-  host: `${host}:${port}/backend`.replace('http://',''),    
-  schemes: ['http'],
+  basePath: `/backend/${basePath}/`,
+  schemes: ['http', 'https'],
   info: {
-    "title": "Orama Backend API"
+    title: "Orama Backend API"
   },
+  securityDefinitions: {
+    basicAuth: { type: 'basic' }
+  },
+  security: [{ basicAuth: [] }]
 }
 async function generateOutput () {
   let swaggerAutogen;
@@ -46,6 +45,11 @@ async function generateOutput () {
 
 async function readOutput (app) {
   const swaggerFile = require(`./${swaggerOutput}`)
+  delete swaggerFile.host
+  swaggerFile.basePath = `/backend/${basePath}/`
+  swaggerFile.schemes = ['http', 'https']
+  swaggerFile.securityDefinitions = { basicAuth: { type: 'basic' } }
+  swaggerFile.security = [{ basicAuth: [] }]
   app.use('/backend/api-doc', swaggerUi.serve, swaggerUi.setup(swaggerFile))
 }
 

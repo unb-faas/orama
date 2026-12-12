@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
+import axios from 'axios';
 import moment from 'moment';
 import { Icon } from '@iconify/react';
 import chevronCompactDown from '@iconify/icons-bi/chevron-compact-down';
@@ -312,11 +313,23 @@ const BenchmarkExecutions = (props) => {
   const downloadFile = (idExecution, type, subtype = 'detailed') => {
     api
       .get(`benchmarkExecution/${idExecution}/downloadFile/${type}?subtype=${subtype}`)
-      .then((res) => {
+      .then(async (res) => {
         if (res && res.data) {
           const backendOrigin = new URL(api.urls.backend, window.location.origin).origin;
           const fileUrl = res.data.startsWith('http') ? res.data : `${backendOrigin}${res.data}`;
-          window.open(fileUrl, '_blank', 'noopener,noreferrer');
+          const basicAuth = localStorage.getItem('orama_basic_auth');
+          const fileRes = await axios.get(fileUrl, {
+            responseType: 'blob',
+            headers: basicAuth ? { Authorization: `Basic ${basicAuth}` } : {}
+          });
+          const blobUrl = URL.createObjectURL(fileRes.data);
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = `execution-${idExecution}.${type}`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(blobUrl);
         }
       })
       .catch((e) => {

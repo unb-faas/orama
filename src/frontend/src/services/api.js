@@ -8,33 +8,43 @@ const urls = {
   predictor: import.meta.env.VITE_PREDICTOR_URL || '/predictor/',
 }
 
+const attachAuthHeader = (config) => {
+  const basicAuth = localStorage.getItem('orama_basic_auth');
+  if (basicAuth) {
+    config.headers.Authorization = `Basic ${basicAuth}`;
+  } else {
+    const token = localStorage.getItem('orama_auth_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+};
+
 const backend = axios.create({
   baseURL: urls.backend
 });
-
-backend.interceptors.request.use((config) => {
-  const token = localStorage.getItem('orama_auth_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+backend.interceptors.request.use(attachAuthHeader);
 
 const orchestrator = axios.create({
   baseURL: urls.orchestrator
 });
+orchestrator.interceptors.request.use(attachAuthHeader);
 
 const benchmarker = axios.create({
   baseURL: urls.benchmarker
 });
+benchmarker.interceptors.request.use(attachAuthHeader);
 
 const halsteader = axios.create({
   baseURL: urls.halsteader
 });
+halsteader.interceptors.request.use(attachAuthHeader);
 
 const predictor = axios.create({
   baseURL: urls.predictor
 });
+predictor.interceptors.request.use(attachAuthHeader);
 
 const list = async (object, api = 'backend', params) => {
   const axiosOptions = {

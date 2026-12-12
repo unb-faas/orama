@@ -14,7 +14,7 @@ This project is the result of **Leonardo Rebouças de Carvalho**'s PhD, under th
 ## Architecture
 
 The Orama framework is composed by the following components running in Docker:
- - Gateway: an Nginx reverse proxy that exposes the Frontend and all service APIs under a single unified entrypoint (no `HOSTNAME` configuration required);
+ - Gateway: an Nginx reverse proxy that exposes the Frontend and all service APIs under a single unified entrypoint (`FRONTEND_PORT`, default `3000`) with HTTP Basic Authentication validated against `AUTH_USERS` (direct backend API ports are disabled);
  - Frontend: a Node.js + React (Vite, Material-UI v5, ApexCharts) web application with `AUTH_USERS` authentication, interactive execution/comparison analytics (Mean, Median, Percentiles, One-Way ANOVA, Failures, Warmup), $2^k$ factorial design analysis, and ML code/cost prediction (see [`docs/features.md`](docs/features.md) for details);
  - Backend: a Node.js + Express + Swagger application that receives and process requests from other services;
  - Database: a Postgres standalone instance;
@@ -105,7 +105,9 @@ To use this framework it is necessary to have accounts in the providers that you
   - (required) COMPOSE_PROJECT_NAME=dev
   - (required) WORKER_NAME=`[a name for your worker, for example: default]`
   - (required) ENVIRONMENT=`[your environment name, for example: dev]`
-  - (required) FRONTEND_PORT=3000
+  - (required) FRONTEND_PORT=3000 (HTTP entrypoint when `ENABLE_SSL=false`; redirects to HTTPS when `ENABLE_SSL=true`)
+  - (optional) ACME_PORT=80 (used by Let's Encrypt HTTP-01 challenge and automatic renewals when `ENABLE_SSL=true`)
+  - (optional) HTTPS_PORT=443 (HTTPS entrypoint when `ENABLE_SSL=true`)
   - (required) BACKEND_PORT=3001
   - (required) BENCHMARKER_PORT=3100
   - (required) ORCHESTRATOR_PORT=3200
@@ -117,6 +119,9 @@ To use this framework it is necessary to have accounts in the providers that you
   - (required) KAFKA_EXTERNAL_PORT=9094
   - (optional) TERRAFORM_VERSION=1.3.7
   - (optional) AUTH_USERS=`[comma-separated user:pass pairs, e.g. admin:orama,user2:secret]`
+  - (optional) ENABLE_SSL=`false` (set to `true` to enable automatic Let's Encrypt HTTPS and auto-renewal)
+  - (conditional) DOMAIN=`[required when ENABLE_SSL=true, external domain/URL pointing to this server]`
+  - (optional) SSL_EMAIL=`[email for Let's Encrypt notifications]`
   - (optional) EXTERNAL_KAFKA_HOST=`[public/LAN IP or DNS, required only for remote benchmarker-worker instances]`
   - (required) POSTGRES_DB=`[database]`
   - (required) POSTGRES_USER=`[database user]`
@@ -134,7 +139,7 @@ To use this framework it is necessary to have accounts in the providers that you
   - (optional) IBMCLOUD_API_KEY=`[your IBM Cloud API key]`
 - Execute: `docker compose up -d`
 - Execute: `docker compose exec backend knex seed:run`
-- Open your Browser and type: http://localhost:3000
+- Open your Browser and type: `http://localhost:3000` (or `https://<DOMAIN>` when `ENABLE_SSL=true`; if `HTTPS_PORT` is customized, use `https://<DOMAIN>:<HTTPS_PORT>`)
 
 ## How to configure a remote benchmark worker
 
@@ -143,7 +148,7 @@ To use this framework it is necessary to have accounts in the providers that you
 - Enter `src` folder
 - Create a `.env` file and fill with (check `.env.worker.example` file):
   - (required) ENVIRONMENT=`[your environment name, for example: dev]`
-  - (required) BACKEND_URL=http://`[IP ADDRESS]`:3001/backend/api/v1
+  - (required) BACKEND_URL=http://`[USER]`:`[PASS]`@`[IP ADDRESS]`:3000/backend/api/v1
   - (required) KAFKA_URL=`[IP ADDRESS]`:9094
   - (required) WORKER_NAME=`[a name for your worker, for example: default]`
 - Execute: `docker compose -f docker-compose-worker.yaml up -d`
@@ -152,12 +157,13 @@ To use this framework it is necessary to have accounts in the providers that you
 
 ## APIs
 
-If `.env` was generating using `.env.example`:
+All APIs are exposed exclusively through the Nginx gateway (default `http://localhost:3000`) and protected by HTTP Basic Authentication using the credentials configured in `AUTH_USERS` (`src/.env`):
 
- - **Backend**: http://localhost:3001
- - **Orchestrator**: http://localhost:3100
- - **Benchmarker**: http://localhost:3200
- - **halsteader**: http://localhost:5001
+ - **Backend API**: http://localhost:3000/backend/api/v1 (Swagger: http://localhost:3000/backend/api-doc)
+ - **Orchestrator API**: http://localhost:3000/orchestrator/ (Swagger: http://localhost:3000/orchestrator/api-doc)
+ - **Benchmarker API**: http://localhost:3000/benchmarker/ (Swagger: http://localhost:3000/benchmarker/api-doc)
+ - **Halsteader API**: http://localhost:3000/halsteader/
+ - **Predictor API**: http://localhost:3000/predictor/
  - **Predictor**: http://localhost:5002
  
 ## Use cases
