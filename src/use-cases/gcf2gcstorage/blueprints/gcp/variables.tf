@@ -23,7 +23,7 @@ variable "memory" {
 
 variable "max_instances" {
   type = number
-  default = 1000
+  default = 100
 }
 
 variable "funcdelete" {

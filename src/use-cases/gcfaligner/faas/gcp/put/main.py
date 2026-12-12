@@ -6,7 +6,13 @@ import logging
 import os
 from google.cloud import storage
 
-storage_client = storage.Client()
+storage_client = None
+
+def get_storage_client():
+    global storage_client
+    if storage_client is None:
+        storage_client = storage.Client()
+    return storage_client
 algorithm = "hirschberg"
 output_filename = "hirschberg-"
 
@@ -31,10 +37,11 @@ def align( request ):
     bucket_name = dt["bucket"]
     tempPath='/tmp/'
     
+    client = get_storage_client()
     try:
-        bucket = storage_client.get_bucket(bucket_name)
+        bucket = client.get_bucket(bucket_name)
     except:
-        bucket = storage_client.bucket(bucket_name)
+        bucket = client.bucket(bucket_name)
         bucket.location = 'us'
         bucket.create()
 

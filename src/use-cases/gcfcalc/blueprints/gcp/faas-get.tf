@@ -1,6 +1,7 @@
 resource "google_storage_bucket" "bucket-get" {
-  name = "orama-${var.USECASE}-get-${random_string.random.result}"
+  name          = "orama-${var.USECASE}-get-${random_string.random.result}"
   location      = "US"
+  force_destroy = true
 }
 
 resource "google_storage_bucket_object" "archive-get" {
@@ -9,23 +10,34 @@ resource "google_storage_bucket_object" "archive-get" {
   source = var.funcget
 }
 
-resource "google_cloudfunctions_function" "function-get" {
+resource "google_cloudfunctions2_function" "function-get" {
   name        = "orama-${var.USECASE}-get-${random_string.random.result}"
+  location    = var.region
   description = "Orama Framework get function"
-  runtime     = "nodejs18"
-  available_memory_mb   = var.memory
-  max_instances         = var.max_instances
-  source_archive_bucket = google_storage_bucket.bucket-get.name
-  source_archive_object = google_storage_bucket_object.archive-get.name
-  trigger_http          = true
-  entry_point           = "get"
+
+  build_config {
+    runtime     = "nodejs24"
+    entry_point = "get"
+    source {
+      storage_source {
+        bucket = google_storage_bucket.bucket-get.name
+        object = google_storage_bucket_object.archive-get.name
+      }
+    }
+  }
+
+  service_config {
+    max_instance_count = min(var.max_instances, 100)
+    available_memory   = "${var.memory}Mi"
+    timeout_seconds    = 60
+  }
 }
 
-resource "google_cloudfunctions_function_iam_member" "invoker-get" {
-  project        = google_cloudfunctions_function.function-get.project
-  region         = google_cloudfunctions_function.function-get.region
-  cloud_function = google_cloudfunctions_function.function-get.name
+resource "google_cloud_run_service_iam_member" "invoker-get" {
+  project  = google_cloudfunctions2_function.function-get.project
+  location = google_cloudfunctions2_function.function-get.location
+  service  = google_cloudfunctions2_function.function-get.name
 
-  role   = "roles/cloudfunctions.invoker"
+  role   = "roles/run.invoker"
   member = "allUsers"
 }
