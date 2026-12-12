@@ -1,3 +1,6 @@
+import { useState, useEffect, useMemo } from 'react';
+import { Link as RouterLink, useParams } from 'react-router-dom';
+import moment from 'moment';
 import { Icon } from '@iconify/react';
 import chevronCompactDown from '@iconify/icons-bi/chevron-compact-down';
 import trash2Outline from '@iconify/icons-eva/trash-2-outline';
@@ -5,486 +8,441 @@ import alertCircleFill from '@iconify/icons-eva/alert-circle-fill';
 import fileArrowDown from '@iconify/icons-bi/file-arrow-down';
 import tableIcon from '@iconify/icons-bi/table';
 import arrowBackOutline from '@iconify/icons-eva/arrow-back-outline';
-import dashboardOutlined from '@iconify/icons-ant-design/dashboard-outlined';
-import { useState , useEffect} from 'react';
-import { Link as RouterLink , useParams} from 'react-router-dom';
-import { useTheme, styled } from '@mui/material/styles';
-// material
-
 import {
-  Card,
-  CardActions,
-  Table,
-  Stack,
-  Avatar,
-  Button,
-  Checkbox,
-  TableRow,
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  TableBody,
-  TableCell,
-  Grid,
   Box,
-  TextField,
-  IconButton,
-  Container,
-  Typography,
-  TableContainer,
-  AppBar,
-  Tabs,
-  Tab,
-  TablePagination,
-  Toolbar,
-  Tooltip,
-  CircularProgress,
+  Button,
+  Card,
   CardContent,
-  CardHeader
+  Chip,
+  CircularProgress,
+  Collapse,
+  Container,
+  Divider,
+  Grid,
+  IconButton,
+  Stack,
+  TablePagination,
+  Tooltip,
+  Typography
 } from '@mui/material';
-// components
 import { useConfirm } from 'material-ui-confirm';
 import Page from '../../components/Page';
-import Scrollbar from '../../components/Scrollbar';
-import SearchNotFound from '../../components/SearchNotFound';
-import { BenchmarkListHead, BenchmarkListToolbar, BenchmarkMoreMenu } from '../../components/_dashboard/benchmark';
-//
-import {api} from '../../services';
-import Details from './Details';
+import PageTitle from '../../components/PageTitle';
+import { api } from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
-import { RepetitionAvgChart } from './charts';
+import Details from './Details';
+import { ExecutionAnalytics } from './charts';
+import { computeExecutionOverview } from './statsUtils';
 
+const getStatusChip = (execution, overview) => {
+  const finished = parseInt(execution.finished, 10);
+  if (finished === 0) {
+    return <Chip size="small" color="info" label="Running" />;
+  }
+  if (finished === -1) {
+    return <Chip size="small" color="error" label="Execution Error" />;
+  }
+  if (overview.failureCount > 0 || execution.error) {
+    return (
+      <Chip
+        size="small"
+        color="warning"
+        icon={<Icon icon={alertCircleFill} width={16} height={16} />}
+        label={`Completed (${overview.failureCount} failed)`}
+      />
+    );
+  }
+  return <Chip size="small" color="success" label="Completed" />;
+};
 
-// ----------------------------------------------------------------------
+const ExecutionCard = ({ execution, benchmark, expanded, onToggleExpand, onDownload, onRemove }) => {
+  const overview = useMemo(() => computeExecutionOverview(execution), [execution]);
+  const timestamp = execution.started_at || execution.date;
 
-const TABLE_HEAD = [
-  { id: 'id', label: 'Id', alignRight: false },
-  { id: 'date', label: 'Date', alignRight: false },
-  { id: 'providers', label: 'Providers', alignRight: false },
-  { id: 'usecases', label: 'Use Cases', alignRight: false },
-  { id: 'concurrences', label: 'Concurrences', alignRight: false },
-  { id: 'repetitions', label: 'Repetitions', alignRight: false },
-  { id: '' }
-];
+  return (
+    <Card sx={{ mb: 2 }}>
+      <CardContent sx={{ pb: expanded ? 2 : '16px !important' }}>
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          alignItems={{ xs: 'flex-start', md: 'center' }}
+          justifyContent="space-between"
+          spacing={1.5}
+        >
+          <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap">
+            <Typography variant="h6">Execution #{execution.id}</Typography>
+            {getStatusChip(execution, overview)}
+            {timestamp && (
+              <Typography variant="body2" color="text.secondary">
+                {moment(timestamp).format('YYYY-MM-DD HH:mm:ss')}
+              </Typography>
+            )}
+            {overview.durationSec !== null && (
+              <Chip size="small" variant="outlined" label={`Duration: ${overview.durationSec.toFixed(1)}s`} />
+            )}
+          </Stack>
 
+          <Stack direction="row" alignItems="center" spacing={0.5} flexWrap="wrap">
+            <Tooltip title="Download CSV">
+              <IconButton size="small" onClick={() => onDownload(execution.id, 'csv')}>
+                <Icon icon={tableIcon} width={20} height={20} />
+              </IconButton>
+            </Tooltip>
 
-const RootStyle = styled(Toolbar)(({ theme }) => ({
-  height: 96,
-  display: 'flex',
-  justifyContent: 'space-between',
-  padding: theme.spacing(0, 1, 0, 3)
-}));
+            <Tooltip title="Download JSON">
+              <IconButton size="small" onClick={() => onDownload(execution.id, 'json')}>
+                <Icon icon={fileArrowDown} width={20} height={20} />
+              </IconButton>
+            </Tooltip>
 
+            <Tooltip title="Remove execution">
+              <IconButton size="small" color="error" onClick={() => onRemove(execution.id)}>
+                <Icon icon={trash2Outline} width={20} height={20} />
+              </IconButton>
+            </Tooltip>
 
+            <Button
+              size="small"
+              variant={expanded ? 'contained' : 'outlined'}
+              endIcon={
+                <Icon
+                  icon={chevronCompactDown}
+                  width={18}
+                  height={18}
+                  style={{
+                    transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.2s'
+                  }}
+                />
+              }
+              onClick={() => onToggleExpand(execution.id)}
+            >
+              {expanded ? 'Hide Analytics' : 'Analytics & Details'}
+            </Button>
+          </Stack>
+        </Stack>
 
-import moment from 'moment';  
+        <Grid container spacing={1.5} mt={1.5}>
+          <Grid item xs={6} sm={4} md={2}>
+            <Typography variant="caption" color="text.secondary" display="block">
+              Requests
+            </Typography>
+            <Typography variant="subtitle2">
+              {overview.totalRequests} ({overview.repetitionsCount} rep)
+            </Typography>
+          </Grid>
+          <Grid item xs={6} sm={4} md={2}>
+            <Typography variant="caption" color="text.secondary" display="block">
+              Success Rate
+            </Typography>
+            <Typography
+              variant="subtitle2"
+              color={overview.failureCount > 0 ? 'warning.main' : 'success.main'}
+            >
+              {overview.totalRequests > 0 ? `${overview.successRate.toFixed(1)}%` : '-'}
+            </Typography>
+          </Grid>
+          <Grid item xs={6} sm={4} md={2}>
+            <Typography variant="caption" color="text.secondary" display="block">
+              Mean Latency
+            </Typography>
+            <Typography variant="subtitle2">
+              {overview.count > 0 ? `${overview.mean.toFixed(2)} ms` : '-'}
+            </Typography>
+          </Grid>
+          <Grid item xs={6} sm={4} md={2}>
+            <Typography variant="caption" color="text.secondary" display="block">
+              Median (P50)
+            </Typography>
+            <Typography variant="subtitle2">
+              {overview.count > 0 ? `${overview.median.toFixed(2)} ms` : '-'}
+            </Typography>
+          </Grid>
+          <Grid item xs={6} sm={4} md={2}>
+            <Typography variant="caption" color="text.secondary" display="block">
+              P95 Latency
+            </Typography>
+            <Typography variant="subtitle2">
+              {overview.count > 0 ? `${overview.p95.toFixed(2)} ms` : '-'}
+            </Typography>
+          </Grid>
+          <Grid item xs={6} sm={4} md={2}>
+            <Typography variant="caption" color="text.secondary" display="block">
+              Warmup
+            </Typography>
+            <Typography variant="subtitle2">
+              {overview.warmupMs !== null && !Number.isNaN(overview.warmupMs)
+                ? `${overview.warmupMs.toFixed(0)} ms`
+                : '-'}
+            </Typography>
+          </Grid>
+        </Grid>
 
-// ----------------------------------------------------------------------
-
+        <Collapse in={expanded} unmountOnExit>
+          <Divider sx={{ my: 2 }} />
+          <ExecutionAnalytics execution={execution} />
+          <Details execution={execution} benchmark={benchmark} />
+        </Collapse>
+      </CardContent>
+    </Card>
+  );
+};
 
 const BenchmarkExecutions = (props) => {
   const { id } = useParams();
   const [executions, setExecutions] = useState([]);
-  const [detailed, setDetailed] = useState({});
-  const confirm = useConfirm()
-  const theme = useTheme();
+  const [expandedMap, setExpandedMap] = useState({});
+  const [loading, setLoading] = useState(true);
+  const confirm = useConfirm();
   const [control, setControl] = useState(true);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(5);
   const [total, setTotal] = useState(0);
+  const [benchmark, setBenchmark] = useState(null);
 
-
-  const defaultObject = {
-    "id":null,
-    "provider":{"acronym":null},
-    "usecase":{"acronym":null},
-    "concurrences":{"list":null},
-    "repetitions":null,
-    "execution_running":null,
-  }
-  const [object, setObject] = useState(defaultObject);
-
-  const handleChangeDetailed = (id_execution) => {
-    const n = {}
-    n[id_execution] = !detailed[id_execution]
-    setDetailed({...detailed,n})
+  const toggleExpand = (idExecution) => {
+    setExpandedMap((prev) => ({ ...prev, [idExecution]: !prev[idExecution] }));
   };
 
-  const handleChangePage = (event, newPage) => {
+  const handleChangePage = (_, newPage) => {
     setPage(newPage);
-    setControl(!control)
+    setControl((prev) => !prev);
   };
 
   const handleChangeRowsPerPage = (event) => {
     setRowsPerPage(parseInt(event.target.value, 10));
     setPage(0);
-    setControl(!control)
+    setControl((prev) => !prev);
   };
 
-  const getData = () =>{
-    const params = {page,size:rowsPerPage}
-    api.get(`benchmark/${id}`).then(res=>{
-      const benchmark = res.data
-      api.list(`benchmarkExecution?id_benchmark=${benchmark.id}`,"backend",params).then(execs=>{
-        const executions = execs.data.data
-        
-        if (executions){
-          executions.map(execution =>{
-            if (execution && execution.results && execution.results.summary){
-              execution.repetitionErrors = {}
-              execution.concurrenceErrors = {}
-              execution.repetitionsAvg = 0
-              Object.keys(execution.results.summary).map(repetition=>{
-                  execution.concurrenceErrors[repetition] = {}
-                  Object.keys(execution.results.summary[repetition].concurrences).map(concurrence=>{
-                      if (execution.results.summary[repetition].concurrences[concurrence].avg === 0){
-                          execution.repetitionErrors[repetition]=true
-                          execution.concurrenceErrors[repetition][concurrence]=true
-                          execution.error=true
+  const getData = () => {
+    setLoading(true);
+    const params = { page, size: rowsPerPage };
+    api
+      .get(`benchmark/${id}`)
+      .then((res) => {
+        const bm = res.data;
+        api
+          .list(`benchmarkExecution?id_benchmark=${bm.id}`, 'backend', params)
+          .then((execs) => {
+            const list = execs.data.data || [];
+            list.forEach((execution) => {
+              if (execution && execution.results && execution.results.summary) {
+                execution.repetitionErrors = {};
+                execution.concurrenceErrors = {};
+                Object.keys(execution.results.summary).forEach((repetition) => {
+                  execution.concurrenceErrors[repetition] = {};
+                  Object.keys(execution.results.summary[repetition].concurrences || {}).forEach(
+                    (concurrence) => {
+                      if (execution.results.summary[repetition].concurrences[concurrence].avg === 0) {
+                        execution.repetitionErrors[repetition] = true;
+                        execution.concurrenceErrors[repetition][concurrence] = true;
+                        execution.error = true;
                       }
-                      return concurrence
-                  })
-                  Object.keys(execution.results.raw[repetition]).map(concurrence=>{
-                      Object.keys(execution.results.raw[repetition][concurrence]).map(request=>{
-                          if (execution.results.raw[repetition][concurrence][request].success === "false"){
-                            execution.repetitionErrors[repetition]=true
-                            execution.concurrenceErrors[repetition][concurrence]=true
-                            execution.error=true
-                          }
-                           return request
-                      })
-                      return concurrence
-                  })
-                  execution.repetitionsAvg += execution.results.summary[repetition].avg
-                  return repetition
-              })
-              execution.repetitionsAvg = (Object.keys(execution.results.summary).length > 0) ? execution.repetitionsAvg / Object.keys(execution.results.summary).length : 0
+                    }
+                  );
+                  if (execution.results.raw && execution.results.raw[repetition]) {
+                    Object.keys(execution.results.raw[repetition]).forEach((concurrence) => {
+                      const group = execution.results.raw[repetition][concurrence];
+                      const rows = Array.isArray(group) ? group : Object.values(group || {});
+                      rows.forEach((row) => {
+                        if (String(row?.success) === 'false') {
+                          execution.repetitionErrors[repetition] = true;
+                          execution.concurrenceErrors[repetition][concurrence] = true;
+                          execution.error = true;
+                        }
+                      });
+                    });
+                  }
+                });
+              }
+            });
+
+            setTotal(execs.data.total || 0);
+            setExecutions(list);
+            if (list.length > 0 && Object.keys(expandedMap).length === 0) {
+              const firstWithData = list.find((ex) => ex?.results?.raw);
+              if (firstWithData) {
+                setExpandedMap({ [firstWithData.id]: true });
+              }
             }
-            return execution
           })
-        }
-        setTotal(execs.data.total)
-        setExecutions(executions)
-      }).catch(e=>{
-        props.showMessageError(`Request failed ${e}`)
+          .catch((e) => {
+            props.showMessageError(`Request failed ${e}`);
+          })
+          .finally(() => setLoading(false));
+
+        api
+          .get(`provider/${bm.id_provider}`)
+          .then((provRes) => {
+            const provider = provRes.data;
+            api
+              .get(`usecase/${bm.id_usecase}`)
+              .then((ucRes) => {
+                setBenchmark({ ...bm, provider, usecase: ucRes.data });
+              })
+              .catch((e) => props.showMessageError(`Request failed ${e}`));
+          })
+          .catch((e) => props.showMessageError(`Request failed ${e}`));
       })
-      api.get(`provider/${benchmark.id_provider}`).then(res=>{
-        const provider = res.data
-        api.get(`usecase/${benchmark.id_usecase}`).then(res=>{
-          const usecase = res.data
-          benchmark.provider = provider
-          benchmark.usecase = usecase
-          setObject(benchmark)
-        }).catch(e=>{
-          props.showMessageError(`Request failed ${e}`)
-        })
-      })
-    })
-  }                  
+      .catch((e) => {
+        setLoading(false);
+        props.showMessageError(`Request failed ${e}`);
+      });
+  };
 
   useEffect(() => {
-    getData()
-  },[control]);
-  
-  const remove = async (id) =>{
+    getData();
+  }, [control]);
+
+  const remove = (idExecution) => {
     confirm({ description: 'Confirm removal of this item?' })
       .then(() => {
-        api.remove(`benchmarkExecution/${id}`).then(res=>{
-          if (res){
-            props.showMessageWarning("The Execution was removed!")
-            getData()
+        api.remove(`benchmarkExecution/${idExecution}`).then((res) => {
+          if (res) {
+            props.showMessageWarning('The Execution was removed!');
+            getData();
           } else {
-            props.showMessageError(`Failed to remove this execution. There are dependencies.`)
+            props.showMessageError('Failed to remove this execution. There are dependencies.');
           }
-        })
+        });
       })
-      .catch(() => { /* ... */ });
-  }
+      .catch(() => {});
+  };
 
-  const downloadFile = async (id, type, subtype="detailed") =>{
-    api.get(`benchmarkExecution/${id}/downloadFile/${type}?subtype=${subtype}`).then(res=>{
-      if (res){
-        window.open(res.data)
-      }
-    })
-  }
+  const downloadFile = (idExecution, type, subtype = 'detailed') => {
+    api
+      .get(`benchmarkExecution/${idExecution}/downloadFile/${type}?subtype=${subtype}`)
+      .then((res) => {
+        if (res && res.data) {
+          const backendOrigin = new URL(api.urls.backend, window.location.origin).origin;
+          const fileUrl = res.data.startsWith('http') ? res.data : `${backendOrigin}${res.data}`;
+          window.open(fileUrl, '_blank', 'noopener,noreferrer');
+        }
+      })
+      .catch((e) => {
+        props.showMessageError(`Failed to download ${type.toUpperCase()}: ${e}`);
+      });
+  };
 
   return (
-    <Page title="Benchmark Executions | Orama Framework" >
-      <Container>
-        {(object !== defaultObject && (
-          <Box>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-              <Typography variant="h4" gutterBottom>
-                Benchmark Executions
-              </Typography>
-            </Stack>
+    <Page title="Benchmark Executions | Orama Framework">
+      <Container maxWidth="xl">
+        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
+          <PageTitle section="benchmarks">
+            Benchmark Executions ({total})
+          </PageTitle>
+        </Stack>
 
-            <Card>
-              <Grid container>
-                <Grid item xs={1}>
-                  <Box m={2}>
-                    <Typography variant="overline">Id</Typography>
-                    <Typography variant="body2">{object.id}</Typography>
-                  </Box>
+        {benchmark && (
+          <Card sx={{ mb: 3 }}>
+            <CardContent>
+              <Grid container spacing={2}>
+                <Grid item xs={6} sm={3} md={1.5}>
+                  <Typography variant="overline" color="text.secondary">
+                    Id
+                  </Typography>
+                  <Typography variant="body2">{benchmark.id}</Typography>
                 </Grid>
-                <Grid item xs={2}>
-                  <Box m={2}>
-                    <Typography variant="overline">Provider</Typography>
-                    <Typography variant="body2">{object.provider.acronym}</Typography>
-                  </Box>
+                <Grid item xs={6} sm={3} md={2.5}>
+                  <Typography variant="overline" color="text.secondary">
+                    Benchmark
+                  </Typography>
+                  <Typography variant="body2">{benchmark.name}</Typography>
                 </Grid>
-                <Grid item xs={3}>
-                  <Box m={2}>
-                    <Typography variant="overline">Use case</Typography>
-                    <Typography variant="body2">{object.usecase.acronym}</Typography>
-                  </Box>
+                <Grid item xs={6} sm={3} md={2}>
+                  <Typography variant="overline" color="text.secondary">
+                    Provider
+                  </Typography>
+                  <Typography variant="body2">{benchmark.provider?.acronym}</Typography>
                 </Grid>
-                <Grid item xs={3}>
-                  <Box m={2}>
-                    <Typography variant="overline">Concurrences</Typography>
-                    <Typography variant="body2">{(object.concurrences.list)?object.concurrences.list.join(", "):null}</Typography>
-                  </Box>
+                <Grid item xs={6} sm={3} md={2}>
+                  <Typography variant="overline" color="text.secondary">
+                    Use Case
+                  </Typography>
+                  <Typography variant="body2">{benchmark.usecase?.acronym}</Typography>
                 </Grid>
-                <Grid item xs={3}>
-                  <Box m={2}>
-                    <Typography variant="overline">Repetitions</Typography>
-                    <Typography variant="body2">{object.repetitions}</Typography>
-                  </Box>
+                <Grid item xs={6} sm={3} md={2}>
+                  <Typography variant="overline" color="text.secondary">
+                    Concurrences
+                  </Typography>
+                  <Typography variant="body2">
+                    {benchmark.concurrences?.list ? benchmark.concurrences.list.join(', ') : '-'}
+                  </Typography>
+                </Grid>
+                <Grid item xs={6} sm={3} md={2}>
+                  <Typography variant="overline" color="text.secondary">
+                    Repetitions
+                  </Typography>
+                  <Typography variant="body2">{benchmark.repetitions}</Typography>
                 </Grid>
               </Grid>
-            </Card>
+            </CardContent>
+          </Card>
+        )}
+
+        {loading && executions.length === 0 && (
+          <Box display="flex" justifyContent="center" py={6}>
+            <CircularProgress />
           </Box>
+        )}
+
+        {benchmark && parseInt(benchmark.execution_running, 10) > 0 && (
+          <Card sx={{ mb: 3 }}>
+            <CardContent>
+              <Stack direction="row" alignItems="center" justifyContent="center" spacing={2}>
+                <CircularProgress size={24} />
+                <Typography variant="subtitle1">Execution in progress</Typography>
+              </Stack>
+            </CardContent>
+          </Card>
+        )}
+
+        {!loading && executions.length === 0 && (
+          <Card sx={{ mb: 3 }}>
+            <CardContent>
+              <Typography variant="subtitle1" align="center" color="text.secondary" py={3}>
+                No executions were found.
+              </Typography>
+            </CardContent>
+          </Card>
+        )}
+
+        {executions.map((execution) => (
+          <ExecutionCard
+            key={execution.id}
+            execution={execution}
+            benchmark={benchmark}
+            expanded={Boolean(expandedMap[execution.id])}
+            onToggleExpand={toggleExpand}
+            onDownload={downloadFile}
+            onRemove={remove}
+          />
         ))}
 
-        {(true || parseInt(object.execution_running,10)===0)&&
-          (executions.length > 0) && (executions.map(execution=>
-            <Box mt={2} key={execution.id}>
-              <Card>
-                  <Toolbar>
-                      { 
-                        (execution && execution.error && (
-                            <Tooltip title="Error ocurred">
-                                <Icon icon={alertCircleFill} width={20} height={20} style={{color:theme.palette.error.main}} />
-                            </Tooltip>
-                        ))
-                      } 
-                      
-                      <Tooltip title={`at ${moment(execution.date).format("YYYY-MM-DD H:m:s")}`}>
-                        <Typography variant="subtitle1">{`Execution #${execution.id}`}</Typography>
-                      </Tooltip>
-                      
-                      <div style={{marginLeft:"auto"}}>
-                        
-                        <Tooltip title="Open Execution Dashboard (detailed)">
-                          <IconButton
-                            size="large"
-                            aria-label="open execution dashboard detailed"
-                            aria-controls="menu-appbar"
-                            aria-haspopup="true"
-                            color="inherit"
-                            edge="end"
-                            onClick={()=>{downloadFile(execution.id,'dashboard')}}
-                          >
-                            <Icon icon={dashboardOutlined} width={20} height={20} />
-                          </IconButton>
-                        </Tooltip>
+        <TablePagination
+          rowsPerPageOptions={[5, 10, 25]}
+          component="div"
+          count={total}
+          rowsPerPage={rowsPerPage}
+          page={page}
+          onPageChange={handleChangePage}
+          onRowsPerPageChange={handleChangeRowsPerPage}
+        />
 
-                        <Tooltip title="Open Execution Dashboard (by repetition)">
-                          <IconButton
-                            size="large"
-                            aria-label="open execution dashboard by repetition"
-                            aria-controls="menu-appbar"
-                            aria-haspopup="true"
-                            color="inherit"
-                            edge="end"
-                            onClick={()=>{downloadFile(execution.id,'dashboard', 'byrepetition')}}
-                          >
-                            <Icon icon={dashboardOutlined} width={20} height={20} />
-                          </IconButton>
-                        </Tooltip>
-
-                        <Tooltip title="Open Execution Dashboard (by concurrence)">
-                          <IconButton
-                            size="large"
-                            aria-label="open execution dashboard by concurrence"
-                            aria-controls="menu-appbar"
-                            aria-haspopup="true"
-                            color="inherit"
-                            edge="end"
-                            onClick={()=>{downloadFile(execution.id,'dashboard', 'byconcurrence')}}
-                          >
-                            <Icon icon={dashboardOutlined} width={20} height={20} />
-                          </IconButton>
-                        </Tooltip>
-
-                        <Tooltip title="Download CSV">
-                          <IconButton
-                            size="large"
-                            aria-label="download csv"
-                            aria-controls="menu-appbar"
-                            aria-haspopup="true"
-                            color="inherit"
-                            edge="end"
-                            onClick={()=>{downloadFile(execution.id,'csv')}}
-                          >
-                            <Icon icon={tableIcon} width={20} height={20} />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Download Json">
-                          <IconButton
-                            size="large"
-                            aria-label="download json"
-                            aria-controls="menu-appbar"
-                            aria-haspopup="true"
-                            color="inherit"
-                            edge="end"
-                            onClick={()=>{downloadFile(execution.id,'json')}}
-                          >
-                            <Icon icon={fileArrowDown} width={20} height={20} />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Remove this execution">
-                          <IconButton
-                            size="large"
-                            aria-label="remove this execution"
-                            aria-controls="menu-appbar"
-                            aria-haspopup="true"
-                            color="inherit"
-                            edge="end"
-                            onClick={()=>{remove(execution.id)}}
-                          >
-                            <Icon icon={trash2Outline} width={20} height={20} />
-                          </IconButton>
-                        </Tooltip>
-                      </div>
-                  </Toolbar>
-                  
-                  <Accordion expanded={detailed[execution.id]} onChange={()=>{handleChangeDetailed(execution.id)}}>
-                    <AccordionSummary
-                      expandIcon={<Icon icon={chevronCompactDown} width={20} height={20} />}
-                      aria-controls="panel1bh-content"
-                      id="panel1bh-header"
-                    >
-                      <Grid container>
-                          <Grid item xs={2}>
-                            <Box mt={2}>                          
-                              <Typography variant="subtitle2">Repetitions: {(execution && execution.results && execution.results.raw) ? Object.keys(execution.results.raw).length : ""} </Typography>
-                              <Typography variant="subtitle2">Concurrences: {(execution && execution.results && execution.results.raw) ? Object.keys(execution.results.raw[1]).join(", ") : ""} </Typography>
-                              <Typography variant="subtitle2">Avg elapsed: {(execution && execution.repetitionsAvg) ? execution.repetitionsAvg.toFixed(2) : 0} </Typography>
-                              <Typography variant="subtitle2">{(execution && execution.results && execution.results.warm_up_raw && execution.results.warm_up_raw[0] && execution.results.warm_up_raw[0].Latency) ? `Warmup time: ${execution.results.warm_up_raw[0].Latency}` : ''} </Typography>
-
-                            </Box>
-                          </Grid>
-
-                          <Grid item xs={9}>
-                              <RepetitionAvgChart id="chartRepetition" execution={execution} />
-                          </Grid>  
-                                                                 
-
-                      </Grid>
-                    </AccordionSummary>              
-                    <Details execution={execution} benchmark={object}/>
-                  </Accordion>
-              </Card>
-            </Box>  
-          )
-        )}
-
-        {(object === defaultObject && (
-            <Grid
-              container
-              spacing={0}
-              direction="column"
-              alignItems="center"
-              justify="center"
-            >
-              <Grid item xs={3}>
-                  <CircularProgress />
-              </Grid>   
-            </Grid> 
-        ))}
-
-        {(object !== defaultObject && parseInt(object.execution_running,10)===0)&&
-          (executions.length === 0) && (
-            <Box mt={2} >
-              <Card>
-                <CardContent>
-                    <Grid
-                        container
-                        spacing={0}
-                        direction="column"
-                        alignItems="center"
-                        justify="center"
-                    >
-                        <Grid item xs={3}>
-                            <Grid item xs={12}>
-                                <Typography variant="subtitle1">None executions were found.</Typography> 
-                            </Grid>
-                        </Grid>   
-                    </Grid> 
-                </CardContent>
-              </Card>
-            </Box>
-        )}
-
-
-
-        {(object !== defaultObject && parseInt(object.execution_running,10)>0)&& (
-          <Box mt={3}>
-              <Card>
-                <CardContent>
-                <Grid
-                    container
-                    spacing={0}
-                    direction="column"
-                    alignItems="center"
-                    justify="center"
-                >
-                    <Grid item xs={3}>
-                        <CircularProgress />
-                    </Grid>   
-                </Grid> 
-                <Grid
-                    container
-                    spacing={0}
-                    direction="column"
-                    alignItems="center"
-                    justify="center"
-                >
-                    <Grid item xs={3}>
-                        <Typography variant="h5">Execution in progress</Typography>
-                    </Grid>   
-                </Grid> 
-                </CardContent>
-              </Card>
-          </Box>
-        )}
-
-            <TablePagination
-                rowsPerPageOptions={[5, 10, 25]}
-                component="div"
-                count={total}
-                rowsPerPage={rowsPerPage}
-                page={page}
-                onPageChange={handleChangePage}
-                onRowsPerPageChange={handleChangeRowsPerPage}
-            />
-
-          <Box mt={3}>
-              <Button
-                  variant="contained"
-                  component={RouterLink}
-                  to="../.."
-                  color="info"
-                  startIcon={<Icon icon={arrowBackOutline} />}
-              >
-                  Back
-              </Button>
-          </Box>
+        <Box mt={3}>
+          <Button
+            variant="contained"
+            component={RouterLink}
+            to="/dashboard/benchmarks"
+            color="primary"
+            startIcon={<Icon icon={arrowBackOutline} />}
+          >
+            Back
+          </Button>
+        </Box>
       </Container>
     </Page>
   );
-}
+};
 
-export default withSnackbar(BenchmarkExecutions)
+export default withSnackbar(BenchmarkExecutions);

@@ -3,6 +3,7 @@ import { Box, Grid, Container, Typography } from '@mui/material';
 // components
 import { useState, useEffect } from 'react';
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
 import {
   FactorialDesignCounter,
   UseCaseCounter,
@@ -39,6 +40,9 @@ const DashboardApp = (props) => {
   return (
     <Page title="Dashboard | Orama Framework">
       <Container maxWidth="xl">
+        <PageTitle section="dashboard" sx={{ mb: 4 }}>
+          Dashboard
+        </PageTitle>
         <Grid container spacing={3}>
           <Grid item xs={12} sm={6} md={3}>
             <BenchmarkCounter />

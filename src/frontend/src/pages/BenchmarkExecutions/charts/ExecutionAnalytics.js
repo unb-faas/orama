@@ -1,0 +1,488 @@
+import { useMemo, useState } from 'react';
+import PropTypes from 'prop-types';
+import { merge } from 'lodash';
+import ReactApexChart from 'react-apexcharts';
+import { useTheme } from '@mui/material/styles';
+import {
+  Alert,
+  Box,
+  Chip,
+  FormControlLabel,
+  Paper,
+  Stack,
+  Switch,
+  Tab,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Tabs,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography
+} from '@mui/material';
+import { BaseOptionChart } from '../../../components/charts';
+import { extractGroupedAnalytics } from '../statsUtils';
+
+const formatPValue = (p) => {
+  if (p < 0.0001) return '< 0.0001';
+  return p.toFixed(4);
+};
+
+const ExecutionAnalytics = ({ execution }) => {
+  const theme = useTheme();
+  const baseOptions = BaseOptionChart();
+  const [activeTab, setActiveTab] = useState('mean_median');
+  const [groupBy, setGroupBy] = useState('concurrence');
+  const [showCI, setShowCI] = useState(true);
+  const [showSD, setShowSD] = useState(false);
+
+  const analytics = useMemo(
+    () => extractGroupedAnalytics(execution, groupBy),
+    [execution, groupBy]
+  );
+
+  const chartId = `exec-${execution.id}-${activeTab}-${groupBy}`;
+
+  const categories = useMemo(
+    () =>
+      analytics.groups.map((g) =>
+        groupBy === 'repetition' ? `Rep ${g}` : `${g} ${Number(g) === 1 ? 'client' : 'clients'}`
+      ),
+    [analytics.groups, groupBy]
+  );
+
+  const chartConfig = useMemo(() => {
+    const { groups, groupStats, failuresByGroup } = analytics;
+    const base = baseOptions;
+
+    const commonChart = {
+      id: chartId,
+      background: '#ffffff',
+      toolbar: {
+        show: true,
+        export: {
+          csv: { filename: `execution-${execution.id}-${activeTab}-${groupBy}` },
+          svg: { filename: `execution-${execution.id}-${activeTab}-${groupBy}` },
+          png: { filename: `execution-${execution.id}-${activeTab}-${groupBy}` }
+        }
+      }
+    };
+
+    if (activeTab === 'mean_median') {
+      const series = [
+        {
+          name: 'Mean (ms)',
+          type: 'line',
+          data: groups.map((g) => Number(groupStats[g].mean.toFixed(2)))
+        },
+        {
+          name: 'Median / P50 (ms)',
+          type: 'line',
+          data: groups.map((g) => Number(groupStats[g].median.toFixed(2)))
+        }
+      ];
+      const colors = [theme.palette.primary.main, theme.palette.info.main];
+      const strokeWidths = [3, 3];
+      const dashArrays = [0, 0];
+
+      if (showCI) {
+        series.push(
+          {
+            name: '95% CI Upper',
+            type: 'line',
+            data: groups.map((g) => Number(groupStats[g].ciUpper.toFixed(2)))
+          },
+          {
+            name: '95% CI Lower',
+            type: 'line',
+            data: groups.map((g) => Number(groupStats[g].ciLower.toFixed(2)))
+          }
+        );
+        colors.push(theme.palette.success.main, theme.palette.success.main);
+        strokeWidths.push(2, 2);
+        dashArrays.push(5, 5);
+      }
+
+      if (showSD) {
+        series.push(
+          {
+            name: 'Mean + 1 SD',
+            type: 'line',
+            data: groups.map((g) => Number(groupStats[g].sdUpper.toFixed(2)))
+          },
+          {
+            name: 'Mean - 1 SD',
+            type: 'line',
+            data: groups.map((g) => Number(groupStats[g].sdLower.toFixed(2)))
+          }
+        );
+        colors.push(theme.palette.warning.main, theme.palette.warning.main);
+        strokeWidths.push(2, 2);
+        dashArrays.push(2, 2);
+      }
+
+      const options = merge({}, base, {
+        chart: commonChart,
+        colors,
+        stroke: { width: strokeWidths, dashArray: dashArrays, curve: 'smooth' },
+        markers: { size: 4 },
+        xaxis: {
+          categories,
+          title: { text: groupBy === 'repetition' ? 'Repetitions' : 'Concurrence' }
+        },
+        yaxis: {
+          title: { text: 'Latency (ms)' },
+          min: 0,
+          labels: { formatter: (v) => `${Number(v).toFixed(0)} ms` }
+        },
+        tooltip: {
+          shared: true,
+          intersect: false,
+          y: { formatter: (v) => (typeof v === 'number' ? `${v.toFixed(2)} ms` : v) }
+        }
+      });
+
+      return { type: 'line', series, options };
+    }
+
+    if (activeTab === 'percentiles') {
+      const series = [
+        { name: 'Min', data: groups.map((g) => Number(groupStats[g].min.toFixed(2))) },
+        { name: 'P50 (Median)', data: groups.map((g) => Number(groupStats[g].median.toFixed(2))) },
+        { name: 'P90', data: groups.map((g) => Number(groupStats[g].p90.toFixed(2))) },
+        { name: 'P95', data: groups.map((g) => Number(groupStats[g].p95.toFixed(2))) },
+        { name: 'P99', data: groups.map((g) => Number(groupStats[g].p99.toFixed(2))) },
+        { name: 'Max', data: groups.map((g) => Number(groupStats[g].max.toFixed(2))) }
+      ];
+
+      const options = merge({}, base, {
+        chart: commonChart,
+        colors: [
+          theme.palette.grey[500],
+          theme.palette.info.main,
+          theme.palette.primary.light,
+          theme.palette.primary.main,
+          theme.palette.warning.main,
+          theme.palette.error.main
+        ],
+        plotOptions: { bar: { columnWidth: '65%', borderRadius: 3 } },
+        xaxis: {
+          categories,
+          title: { text: groupBy === 'repetition' ? 'Repetitions' : 'Concurrence' }
+        },
+        yaxis: {
+          title: { text: 'Latency (ms)' },
+          min: 0,
+          labels: { formatter: (v) => `${Number(v).toFixed(0)} ms` }
+        },
+        tooltip: {
+          shared: true,
+          intersect: false,
+          y: { formatter: (v) => (typeof v === 'number' ? `${v.toFixed(2)} ms` : v) }
+        }
+      });
+
+      return { type: 'bar', series, options };
+    }
+
+    if (activeTab === 'anova') {
+      const series = [
+        {
+          name: 'Group Mean (ms)',
+          type: 'column',
+          data: groups.map((g) => Number(groupStats[g].mean.toFixed(2)))
+        }
+      ];
+      const colors = [theme.palette.primary.main];
+      const strokeWidths = [0];
+      const dashArrays = [0];
+
+      if (showCI) {
+        series.push(
+          {
+            name: '95% CI Upper',
+            type: 'line',
+            data: groups.map((g) => Number(groupStats[g].ciUpper.toFixed(2)))
+          },
+          {
+            name: '95% CI Lower',
+            type: 'line',
+            data: groups.map((g) => Number(groupStats[g].ciLower.toFixed(2)))
+          }
+        );
+        colors.push(theme.palette.success.main, theme.palette.success.main);
+        strokeWidths.push(2, 2);
+        dashArrays.push(5, 5);
+      }
+
+      if (showSD) {
+        series.push(
+          {
+            name: 'Mean + 1 SD',
+            type: 'line',
+            data: groups.map((g) => Number(groupStats[g].sdUpper.toFixed(2)))
+          },
+          {
+            name: 'Mean - 1 SD',
+            type: 'line',
+            data: groups.map((g) => Number(groupStats[g].sdLower.toFixed(2)))
+          }
+        );
+        colors.push(theme.palette.warning.main, theme.palette.warning.main);
+        strokeWidths.push(2, 2);
+        dashArrays.push(2, 2);
+      }
+
+      if (analytics.anova.valid) {
+        series.push({
+          name: 'Grand Mean (ms)',
+          type: 'line',
+          data: groups.map(() => Number(analytics.anova.grandMean.toFixed(2)))
+        });
+        colors.push(theme.palette.grey[600]);
+        strokeWidths.push(2);
+        dashArrays.push(4);
+      }
+
+      const options = merge({}, base, {
+        chart: commonChart,
+        colors,
+        stroke: { width: strokeWidths, dashArray: dashArrays },
+        plotOptions: { bar: { columnWidth: '42%', borderRadius: 4 } },
+        xaxis: {
+          categories,
+          title: { text: groupBy === 'repetition' ? 'ANOVA Groups (Repetitions)' : 'ANOVA Groups (Concurrence)' }
+        },
+        yaxis: {
+          title: { text: 'Latency (ms)' },
+          min: 0,
+          labels: { formatter: (v) => `${Number(v).toFixed(0)} ms` }
+        },
+        tooltip: {
+          shared: true,
+          intersect: false,
+          y: { formatter: (v) => (typeof v === 'number' ? `${v.toFixed(2)} ms` : v) }
+        }
+      });
+
+      return { type: 'line', series, options };
+    }
+
+    // failures tab
+    const series = [
+      {
+        name: 'Success Requests',
+        type: 'column',
+        data: groups.map((g) => failuresByGroup[g].success)
+      },
+      {
+        name: 'Failed Requests',
+        type: 'column',
+        data: groups.map((g) => failuresByGroup[g].failed)
+      },
+      {
+        name: 'Failure Rate (%)',
+        type: 'line',
+        data: groups.map((g) => {
+          const item = failuresByGroup[g];
+          return item.total > 0 ? Number(((item.failed / item.total) * 100).toFixed(2)) : 0;
+        })
+      }
+    ];
+
+    const options = merge({}, base, {
+      chart: commonChart,
+      colors: [theme.palette.success.main, theme.palette.error.main, theme.palette.warning.dark],
+      stroke: { width: [0, 0, 3] },
+      plotOptions: { bar: { columnWidth: '48%', borderRadius: 4 } },
+      xaxis: {
+        categories,
+        title: { text: groupBy === 'repetition' ? 'Repetitions' : 'Concurrence' }
+      },
+      yaxis: [
+        {
+          title: { text: 'Requests Count' },
+          min: 0,
+          labels: { formatter: (v) => `${Math.round(v)}` }
+        },
+        {
+          opposite: true,
+          title: { text: 'Failure Rate (%)' },
+          min: 0,
+          max: 100,
+          labels: { formatter: (v) => `${Number(v).toFixed(1)}%` }
+        }
+      ],
+      tooltip: {
+        shared: true,
+        intersect: false
+      }
+    });
+
+    return { type: 'line', series, options };
+  }, [analytics, activeTab, groupBy, showCI, showSD, categories, chartId, execution.id, theme, baseOptions]);
+
+  if (!analytics.groups.length) {
+    return (
+      <Alert severity="info" sx={{ my: 2 }}>
+        No raw request data available yet to generate charts for this execution.
+      </Alert>
+    );
+  }
+
+  return (
+    <Box sx={{ mt: 1 }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          alignItems={{ xs: 'flex-start', md: 'center' }}
+          justifyContent="space-between"
+          spacing={2}
+        >
+          <Tabs
+            value={activeTab}
+            onChange={(_, val) => setActiveTab(val)}
+            variant="scrollable"
+            scrollButtons="auto"
+          >
+            <Tab value="mean_median" label="Mean & Median" />
+            <Tab value="percentiles" label="Percentiles" />
+            <Tab value="anova" label="ANOVA" />
+            <Tab value="failures" label="Failures & Success" />
+          </Tabs>
+
+          <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={groupBy}
+              onChange={(_, val) => val && setGroupBy(val)}
+            >
+              <ToggleButton value="concurrence">By Concurrence</ToggleButton>
+              <ToggleButton value="repetition">By Repetition</ToggleButton>
+            </ToggleButtonGroup>
+          </Stack>
+        </Stack>
+
+        {(activeTab === 'mean_median' || activeTab === 'anova') && (
+          <Stack direction="row" spacing={3} mt={1.5} pt={1.5} sx={{ borderTop: 1, borderColor: 'divider' }}>
+            <FormControlLabel
+              control={<Switch size="small" checked={showCI} onChange={(e) => setShowCI(e.target.checked)} />}
+              label={<Typography variant="body2">95% Confidence Interval (CI)</Typography>}
+            />
+            <FormControlLabel
+              control={<Switch size="small" checked={showSD} onChange={(e) => setShowSD(e.target.checked)} />}
+              label={<Typography variant="body2">Standard Deviation (±1 SD)</Typography>}
+            />
+          </Stack>
+        )}
+      </Paper>
+
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <ReactApexChart
+          key={chartId}
+          type={chartConfig.type}
+          series={chartConfig.series}
+          options={chartConfig.options}
+          height={340}
+        />
+      </Paper>
+
+      {activeTab === 'anova' && (
+        <Paper variant="outlined" sx={{ p: 2, mt: 2 }}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.5} flexWrap="wrap" gap={1}>
+            <Typography variant="subtitle1">One-Way ANOVA Summary</Typography>
+            {analytics.anova.valid && (
+              <Chip
+                size="small"
+                color={analytics.anova.significant ? 'warning' : 'success'}
+                label={
+                  analytics.anova.significant
+                    ? `Statistically Significant Difference (p = ${formatPValue(analytics.anova.pValue)} < 0.05)`
+                    : `No Significant Difference (p = ${formatPValue(analytics.anova.pValue)} >= 0.05)`
+                }
+              />
+            )}
+          </Stack>
+
+          {!analytics.anova.valid ? (
+            <Alert severity="info">{analytics.anova.reason}</Alert>
+          ) : (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Source of Variation</TableCell>
+                    <TableCell align="right">SS</TableCell>
+                    <TableCell align="right">df</TableCell>
+                    <TableCell align="right">MS</TableCell>
+                    <TableCell align="right">F-Statistic</TableCell>
+                    <TableCell align="right">p-value</TableCell>
+                    <TableCell align="right">Eta² (η²)</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <TableRow>
+                    <TableCell>Between Groups</TableCell>
+                    <TableCell align="right">{analytics.anova.ssBetween.toFixed(2)}</TableCell>
+                    <TableCell align="right">{analytics.anova.dfBetween}</TableCell>
+                    <TableCell align="right">{analytics.anova.msBetween.toFixed(2)}</TableCell>
+                    <TableCell align="right">{analytics.anova.fStatistic.toFixed(4)}</TableCell>
+                    <TableCell align="right">{formatPValue(analytics.anova.pValue)}</TableCell>
+                    <TableCell align="right">{analytics.anova.etaSquared.toFixed(4)}</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Within Groups</TableCell>
+                    <TableCell align="right">{analytics.anova.ssWithin.toFixed(2)}</TableCell>
+                    <TableCell align="right">{analytics.anova.dfWithin}</TableCell>
+                    <TableCell align="right">{analytics.anova.msWithin.toFixed(2)}</TableCell>
+                    <TableCell align="right">-</TableCell>
+                    <TableCell align="right">-</TableCell>
+                    <TableCell align="right">-</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell><strong>Total</strong></TableCell>
+                    <TableCell align="right"><strong>{analytics.anova.ssTotal.toFixed(2)}</strong></TableCell>
+                    <TableCell align="right"><strong>{analytics.anova.dfTotal}</strong></TableCell>
+                    <TableCell align="right">-</TableCell>
+                    <TableCell align="right">-</TableCell>
+                    <TableCell align="right">-</TableCell>
+                    <TableCell align="right">-</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Paper>
+      )}
+
+      {activeTab === 'failures' && (
+        <Paper variant="outlined" sx={{ p: 2, mt: 2 }}>
+          <Typography variant="subtitle2" mb={1}>
+            HTTP Response Codes Distribution
+          </Typography>
+          <Stack direction="row" spacing={1} flexWrap="wrap" gap={1}>
+            {Object.entries(analytics.responseCodes).map(([code, count]) => (
+              <Chip
+                key={code}
+                size="small"
+                variant="outlined"
+                color={String(code).startsWith('2') ? 'success' : 'error'}
+                label={`HTTP ${code}: ${count} requests`}
+              />
+            ))}
+          </Stack>
+        </Paper>
+      )}
+    </Box>
+  );
+};
+
+ExecutionAnalytics.propTypes = {
+  execution: PropTypes.object.isRequired
+};
+
+export default ExecutionAnalytics;

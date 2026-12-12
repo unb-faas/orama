@@ -40,8 +40,18 @@ const RepetitionAvgChart = (props) => {
     return 0
 }
 
-  const chartOptions = merge(BaseOptionChart(), {
-    stroke: { width: [1] },
+  const chartOptions = merge({}, BaseOptionChart(), {
+    chart: {
+      toolbar: {
+        show: true,
+        export: {
+          csv: { filename: `repetition-avg-${benchmark?.id || 'chart'}` },
+          svg: { filename: `repetition-avg-${benchmark?.id || 'chart'}` },
+          png: { filename: `repetition-avg-${benchmark?.id || 'chart'}` }
+        }
+      }
+    },
+    stroke: { width: [2] },
     colors: [theme.palette.info.darker],
     plotOptions: { bar: { columnWidth: '11%', borderRadius: 4 } },
     fill: { type: ['solid'] },

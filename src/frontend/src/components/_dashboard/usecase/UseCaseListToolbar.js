@@ -18,7 +18,16 @@ import {
   Typography,
   OutlinedInput,
   InputAdornment,
-  Button
+  Button,
+  Stack,
+  TextField,
+  MenuItem,
+  Checkbox,
+  ListItemText,
+  FormControl,
+  InputLabel,
+  Select,
+  Divider
 } from '@mui/material';
 
 // ----------------------------------------------------------------------
@@ -32,11 +41,12 @@ const RootStyle = styled(Toolbar)(({ theme }) => ({
 
 const SearchStyle = styled(OutlinedInput)(({ theme }) => ({
   width: 240,
+  height: 44,
   transition: theme.transitions.create(['box-shadow', 'width'], {
     easing: theme.transitions.easing.easeInOut,
     duration: theme.transitions.duration.shorter
   }),
-  '&.Mui-focused': { width: 320, boxShadow: theme.customShadows.z8 },
+  '&.Mui-focused': { width: 300, boxShadow: theme.customShadows.z8 },
   '& fieldset': {
     borderWidth: `1px !important`,
     borderColor: `${theme.palette.grey[500_32]} !important`
@@ -48,11 +58,36 @@ const SearchStyle = styled(OutlinedInput)(({ theme }) => ({
 UseCaseListToolbar.propTypes = {
   numSelected: PropTypes.number,
   filterName: PropTypes.string,
-  onFilterName: PropTypes.func
+  onFilterName: PropTypes.func,
+  providers: PropTypes.array,
+  filterProvider: PropTypes.array,
+  onFilterProvider: PropTypes.func,
+  filterStatuses: PropTypes.array,
+  onFilterStatuses: PropTypes.func
 };
 
+const STATUS_OPTIONS = [
+  { value: 'provisioned', label: 'Provisioned' },
+  { value: 'error', label: 'Error' },
+  { value: 'unprovisioned', label: 'Unprovisioned' }
+];
+
 export default function UseCaseListToolbar(props) {
-  const { numSelected, filterName, onFilterName, getData, handleProvision, handleUnprovision, selected, setSelected} = props
+  const {
+    numSelected,
+    filterName,
+    onFilterName,
+    providers = [],
+    filterProvider = [],
+    onFilterProvider,
+    filterStatuses = [],
+    onFilterStatuses,
+    getData,
+    handleProvision,
+    handleUnprovision,
+    selected,
+    setSelected
+  } = props;
   const handleProvisionSelected = () =>{
     selected.forEach(element => {
       handleProvision(element)
@@ -81,7 +116,7 @@ export default function UseCaseListToolbar(props) {
           {numSelected} selected
         </Typography>
       ) : (
-        <Box>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
           <SearchStyle
             value={filterName}
             onChange={onFilterName}
@@ -91,8 +126,108 @@ export default function UseCaseListToolbar(props) {
                 <Box component={Icon} icon={searchFill} sx={{ color: 'text.disabled' }} />
               </InputAdornment>
             }
-          /> 
-        </Box>
+          />
+          <FormControl size="small" sx={{ width: 220 }}>
+            <InputLabel id="usecase-provider-filter-label">Provider</InputLabel>
+            <Select
+              labelId="usecase-provider-filter-label"
+              multiple
+              label="Provider"
+              value={filterProvider}
+              onChange={onFilterProvider}
+              sx={{ height: 44 }}
+              MenuProps={{ PaperProps: { sx: { maxHeight: 340, maxWidth: 320 } } }}
+              renderValue={(selectedIds) => {
+                const text =
+                  providers.length > 0 && selectedIds.length === providers.length
+                    ? `All (${selectedIds.length})`
+                    : selectedIds
+                        .map((id) => providers.find((p) => String(p.id) === String(id))?.acronym || id)
+                        .join(', ');
+                return (
+                  <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {text}
+                  </Box>
+                );
+              }}
+            >
+              {providers.length > 0 && (
+                <MenuItem value="__ALL__">
+                  <Checkbox
+                    checked={filterProvider.length === providers.length}
+                    indeterminate={
+                      filterProvider.length > 0 && filterProvider.length < providers.length
+                    }
+                  />
+                  <ListItemText
+                    primary={
+                      filterProvider.length === providers.length ? 'Deselect all' : 'Select all'
+                    }
+                  />
+                </MenuItem>
+              )}
+              {providers.length > 0 && <Divider />}
+              {providers.map((provider) => {
+                const strId = String(provider.id);
+                return (
+                  <MenuItem key={provider.id} value={strId}>
+                    <Checkbox checked={filterProvider.indexOf(strId) > -1} />
+                    <ListItemText primary={`${provider.name} (${provider.acronym})`} />
+                  </MenuItem>
+                );
+              })}
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" sx={{ width: 220 }}>
+            <InputLabel id="usecase-status-filter-label">Status</InputLabel>
+            <Select
+              labelId="usecase-status-filter-label"
+              multiple
+              label="Status"
+              value={filterStatuses}
+              onChange={onFilterStatuses}
+              sx={{ height: 44 }}
+              MenuProps={{ PaperProps: { sx: { maxHeight: 340, maxWidth: 300 } } }}
+              renderValue={(selectedVals) => {
+                const text =
+                  selectedVals.length === STATUS_OPTIONS.length
+                    ? `All (${selectedVals.length})`
+                    : selectedVals
+                        .map((v) => STATUS_OPTIONS.find((o) => o.value === v)?.label || v)
+                        .join(', ');
+                return (
+                  <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {text}
+                  </Box>
+                );
+              }}
+            >
+              <MenuItem value="__ALL__">
+                <Checkbox
+                  checked={filterStatuses.length === STATUS_OPTIONS.length}
+                  indeterminate={
+                    filterStatuses.length > 0 && filterStatuses.length < STATUS_OPTIONS.length
+                  }
+                />
+                <ListItemText
+                  primary={
+                    filterStatuses.length === STATUS_OPTIONS.length
+                      ? 'Deselect all'
+                      : 'Select all'
+                  }
+                />
+              </MenuItem>
+              <Divider />
+              {STATUS_OPTIONS.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  <Checkbox checked={filterStatuses.indexOf(option.value) > -1} />
+                  <ListItemText primary={option.label} />
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Stack>
       )}
         
 

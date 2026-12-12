@@ -6,6 +6,7 @@ import plusFill from '@iconify/icons-eva/plus-fill';
 import checkCircleFilled from '@iconify/icons-ant-design/check-circle-filled';
 import outlineCancel from '@iconify/icons-ic/outline-cancel';
 import alertTriangleOutline from '@iconify/icons-eva/alert-triangle-outline';
+import fileTextOutline from '@iconify/icons-eva/file-text-outline';
 import { Link as RouterLink } from 'react-router-dom';
 import Modal from '@mui/material/Modal';
 
@@ -28,10 +29,16 @@ import {
   TablePagination,
   CircularProgress,
   Link as Links,
-  Tooltip
+  Tooltip,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions
 } from '@mui/material';
 // components
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
 import Scrollbar from '../../components/Scrollbar';
 import SearchNotFound from '../../components/SearchNotFound';
 import { UseCaseListHead, UseCaseListToolbar, UseCaseMoreMenu } from '../../components/_dashboard/usecase';
@@ -75,6 +82,28 @@ const UseCases = (props) => {
   const [DATALIST, setDATALIST] = useState([]);
   const [statuses, setStatuses] = useState({});
   const [total, setTotal] = useState(0);
+  const [providers, setProviders] = useState([]);
+  const [filterProvider, setFilterProvider] = useState(() => {
+    try {
+      const saved = localStorage.getItem('usecase-filter-providers');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [filterStatuses, setFilterStatuses] = useState(() => {
+    try {
+      const saved = localStorage.getItem('usecase-filter-statuses');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [errorModal, setErrorModal] = useState({
+    open: false,
+    title: '',
+    message: ''
+  });
 
   
 
@@ -98,8 +127,35 @@ const UseCases = (props) => {
     setSelected([]);
   };
 
-  const getData = (page,rowsPerPage,orderBy,order,filterName) =>{
-    const params = {page,size:rowsPerPage,"orderBy":orderBy,"order":order,provider_active:1,"filterName":filterName}
+  const getProviders = () => {
+    api.list('provider', 'backend', { size: 100, active: 1 }).then((res) => {
+      if (res && res.data && res.data.data) {
+        setProviders(res.data.data);
+      }
+    });
+  };
+
+  const getData = (
+    page,
+    rowsPerPage,
+    orderBy,
+    order,
+    filterName,
+    providerIds = filterProvider,
+    statusesFilter = filterStatuses
+  ) => {
+    const hasStatusFilter = Array.isArray(statusesFilter) && statusesFilter.length > 0;
+    const params = {
+      page: hasStatusFilter ? 0 : page,
+      size: hasStatusFilter ? 2000 : rowsPerPage,
+      orderBy,
+      order,
+      provider_active: 1,
+      filterName
+    };
+    if (Array.isArray(providerIds) && providerIds.length > 0) {
+      params.id_provider = providerIds.join(',');
+    }
     api.list('usecase','backend',params).then(res=>{
       const usecaseList = res.data.data
       if (usecaseList){
@@ -107,9 +163,7 @@ const UseCases = (props) => {
           api.list(`status/${usecase.id}/${usecase.acronym}`,'orchestrator').then(res=>{
             if (res && res.data){
               const status = res.data
-              const new_statuses = statuses
-              new_statuses[usecase.id] = status
-              setStatuses({...statuses,new_statuses})
+              setStatuses((prev) => ({ ...prev, [usecase.id]: status }))
             }
           })
         })
@@ -122,8 +176,12 @@ const UseCases = (props) => {
   }
 
   useEffect(() => {
-    getData(page,rowsPerPage,orderBy,order,filterName)
-    const interval=setInterval(getData, 5000, page, rowsPerPage, orderBy, order,filterName)
+    getProviders();
+  }, []);
+
+  useEffect(() => {
+    getData(page,rowsPerPage,orderBy,order,filterName,filterProvider,filterStatuses)
+    const interval=setInterval(getData, 5000, page, rowsPerPage, orderBy, order,filterName,filterProvider,filterStatuses)
     return()=>clearInterval(interval)
   },[control]); 
 
@@ -163,6 +221,32 @@ const UseCases = (props) => {
     setFilterName(event.target.value);
     setPage(0);
     setControl(!control)
+  };
+
+  const handleFilterByProvider = (event) => {
+    const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
+    let val = raw;
+    if (raw.includes('__ALL__')) {
+      const allIds = providers.map((p) => String(p.id));
+      val = filterProvider.length === allIds.length ? [] : allIds;
+    }
+    localStorage.setItem('usecase-filter-providers', JSON.stringify(val));
+    setFilterProvider(val);
+    setPage(0);
+    setControl(!control);
+  };
+
+  const handleFilterByStatuses = (event) => {
+    const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
+    let val = raw;
+    if (raw.includes('__ALL__')) {
+      const allStatuses = ['provisioned', 'error', 'unprovisioned'];
+      val = filterStatuses.length === allStatuses.length ? [] : allStatuses;
+    }
+    localStorage.setItem('usecase-filter-statuses', JSON.stringify(val));
+    setFilterStatuses(val);
+    setPage(0);
+    setControl(!control);
   };
 
   const handleProvision = (id) =>{
@@ -205,7 +289,25 @@ const UseCases = (props) => {
     })
   }
 
-  const emptyRows = page > 0 ? Math.max(0, (1 + page) * rowsPerPage - DATALIST.length) : 0;
+  const matchesStatusFilter = (row) => {
+    if (!filterStatuses || filterStatuses.length === 0) return true;
+    if (parseInt(row.provisionable, 10) !== 1) return false;
+    const statusCode = statuses[row.id] ? parseInt(statuses[row.id].status, 10) : 0;
+    return (
+      (filterStatuses.includes('provisioned') && statusCode === 2) ||
+      (filterStatuses.includes('error') && (statusCode === 5 || statusCode === 6)) ||
+      (filterStatuses.includes('unprovisioned') && (statusCode === 0 || statusCode === 4))
+    );
+  };
+
+  const hasStatusFilter = filterStatuses && filterStatuses.length > 0;
+  const filteredRows = hasStatusFilter ? DATALIST.filter(matchesStatusFilter) : DATALIST;
+  const visibleRows = hasStatusFilter
+    ? filteredRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+    : filteredRows;
+  const effectiveTotal = hasStatusFilter ? filteredRows.length : total;
+
+  const emptyRows = page > 0 ? Math.max(0, rowsPerPage - visibleRows.length) : 0;
 
   const [openModalLog, setOpenModalLog] = useState();
   const [modalLogContent, setModalLogContent] = useState();
@@ -255,9 +357,9 @@ const UseCases = (props) => {
     <Page title="Use Cases | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <Typography variant="h4" gutterBottom>
-            Use Cases
-          </Typography>
+          <PageTitle section="usecases">
+            Use Cases ({effectiveTotal})
+          </PageTitle>
 
           <Button
             variant="contained"
@@ -274,6 +376,11 @@ const UseCases = (props) => {
             numSelected={selected.length}
             filterName={filterName}
             onFilterName={handleFilterByName}
+            providers={providers}
+            filterProvider={filterProvider}
+            onFilterProvider={handleFilterByProvider}
+            filterStatuses={filterStatuses}
+            onFilterStatuses={handleFilterByStatuses}
             getData={getData}
             handleProvision={handleProvision}
             handleUnprovision={handleUnprovision}
@@ -287,13 +394,13 @@ const UseCases = (props) => {
                   order={order}
                   orderBy={orderBy}
                   headLabel={TABLE_HEAD}
-                  rowCount={DATALIST.length}
+                  rowCount={visibleRows.length}
                   numSelected={selected.length}
                   onRequestSort={handleRequestSort}
                   onSelectAllClick={handleSelectAllClick}
                 />
                 <TableBody>
-                  {DATALIST.length > 0 && DATALIST
+                  {visibleRows.length > 0 && visibleRows
                     .map((row) => {
                       const { id, name, active, acronym, provider_acronym, provisionable, urls} = row;
                       const isItemSelected = selected.indexOf(id) !== -1;
@@ -326,130 +433,123 @@ const UseCases = (props) => {
                           <TableCell align="left" sx={{ display: { xs: 'none', xl: 'table-cell' } }}>{active ? 'Yes' : 'No'}</TableCell>
                           <TableCell align="left" sx={{ display: { xs: 'none', xl: 'table-cell' } }}>{provisionable ? 'Yes' : 'No'}</TableCell>
                           <TableCell align="left">
-                            {(parseInt(provisionable,10)===1) ? (
-                              <Grid container>
-                                <Grid item xs="12">
-                                  <Grid
-                                      container
-                                      spacing={0}
-                                      direction="column"
-                                      alignItems="center"
-                                      justify="center"
-                                  >
-                                      <Grid item xs={3}>
-                                          <Grid item xs={12}>
-                                            {(statuses[id] && (statuses[id].status === 1 || statuses[id].status === 3)) && (
-                                              
+                            {parseInt(provisionable, 10) === 1 ? (
+                              <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap">
+                                {(() => {
+                                  const st = statuses[id];
+                                  const code = st ? parseInt(st.status, 10) : 0;
+                                  const desc = st ? st.status_desc : 'Not provisioned';
+                                  const errMsg = st?.provision_error || st?.unprovision_error;
 
+                                  if (code === 1 || code === 3) {
+                                    return (
+                                      <>
+                                        <Chip
+                                          size="small"
+                                          icon={<CircularProgress size={14} />}
+                                          label={desc}
+                                          color="warning"
+                                          variant="outlined"
+                                        />
+                                        <Tooltip title="View log" arrow>
+                                          <IconButton
+                                            size="small"
+                                            color="primary"
+                                            onClick={() =>
+                                              handleOpenModalLog(
+                                                id,
+                                                acronym,
+                                                code === 1 ? 'provision' : 'unprovision'
+                                              )
+                                            }
+                                          >
+                                            <Icon icon={fileTextOutline} width={18} height={18} />
+                                          </IconButton>
+                                        </Tooltip>
+                                      </>
+                                    );
+                                  }
 
+                                  if (code === 2) {
+                                    return (
+                                      <Chip
+                                        size="small"
+                                        icon={<Icon icon={checkCircleFilled} width={16} height={16} />}
+                                        label={desc}
+                                        color="success"
+                                        variant="outlined"
+                                      />
+                                    );
+                                  }
 
+                                  if (code === 4) {
+                                    return (
+                                      <Chip
+                                        size="small"
+                                        icon={<Icon icon={outlineCancel} width={16} height={16} />}
+                                        label={desc}
+                                        color="info"
+                                        variant="outlined"
+                                      />
+                                    );
+                                  }
 
-                                                [
-                                                  <Box sx={{width:'100%'}}>
-                                                    <Grid
-                                                      container
-                                                      spacing={0}
-                                                      direction="column"
-                                                      alignItems="center"
-                                                      justifyContent="center"
-                                                    >
+                                  if (code === 5 || code === 6) {
+                                    return (
+                                      <>
+                                        <Chip
+                                          size="small"
+                                          icon={<Icon icon={alertTriangleOutline} width={16} height={16} />}
+                                          label={desc}
+                                          color="error"
+                                          variant="outlined"
+                                        />
+                                        {errMsg && (
+                                          <Tooltip title="View error details" arrow>
+                                            <IconButton
+                                              size="small"
+                                              color="error"
+                                              onClick={() =>
+                                                setErrorModal({
+                                                  open: true,
+                                                  title: `${name} — ${
+                                                    st.provision_error
+                                                      ? 'Provision Error'
+                                                      : 'Unprovision Error'
+                                                  }`,
+                                                  message: errMsg
+                                                })
+                                              }
+                                            >
+                                              <Icon icon={alertTriangleOutline} width={18} height={18} />
+                                            </IconButton>
+                                          </Tooltip>
+                                        )}
+                                        <Tooltip title="View log" arrow>
+                                          <IconButton
+                                            size="small"
+                                            color="primary"
+                                            onClick={() =>
+                                              handleOpenModalLog(
+                                                id,
+                                                acronym,
+                                                code === 5 ? 'provision' : 'unprovision'
+                                              )
+                                            }
+                                          >
+                                            <Icon icon={fileTextOutline} width={18} height={18} />
+                                          </IconButton>
+                                        </Tooltip>
+                                      </>
+                                    );
+                                  }
 
-                                                      <Grid item xs={3}>
-                                                        <CircularProgress />
-                                                      </Grid>   
-                                                      
-                                                    </Grid> 
-                                                    
-                                                  </Box>
-                                                ,
-
-                                                  <Box sx={{width:'100%'}}>
-                                                    <Grid
-                                                      container
-                                                      spacing={0}
-                                                      direction="column"
-                                                      alignItems="center"
-                                                      justifyContent="center"
-                                                    >
-
-                                                      <Grid item xs={3}>
-                                                        <Button onClick={()=>{handleOpenModalLog(id,acronym,(statuses[id].status === 1)?"provision":"unprovision")}}>Log</Button>
-                                                      </Grid>   
-                                                      
-                                                    </Grid> 
-                                                    
-                                                  </Box>
-                                                ]
-                                            )}
-                                            <Box sx={{width:'100%'}}>
-                                              <Grid
-                                                container
-                                                spacing={0}
-                                                direction="column"
-                                                alignItems="center"
-                                                justifyContent="center"
-                                              >
-
-                                                <Grid item xs={3}>
-                                                  
-                                                  {(statuses[id] && statuses[id].status === 2) && (
-                                                      <Icon icon={checkCircleFilled} fontSize="large" style={{color:"green",width:"2em",height:"2em"}}/>
-                                                  )}
-                                                  {(statuses[id] && statuses[id].status === 4) && (
-                                                      <Icon icon={outlineCancel} fontSize="large" color="info" style={{color:"blue",width:"2em",height:"2em"}} />
-                                                  )}
-                                                  {(statuses[id] && (statuses[id].status === 5 || statuses[id].status === 6)) && (
-                                                      [
-                                                        <Box sx={{width:'100%'}}>
-                                                          <Icon icon={alertTriangleOutline} fontSize="large" color="error" style={{color:"red",width:"2em",height:"2em"}} />
-                                                        </Box>
-                                                      ,
-                                                        <Box sx={{width:'100%'}}>
-                                                          <Button onClick={()=>{handleOpenModalLog(id,acronym,(statuses[id].status === 5)?"provision":"unprovision")}}>Log</Button>
-                                                        </Box>
-                                                      ]
-                                                  )}
-                                                </Grid>
-                                              </Grid>
-                                            </Box>
-                                          </Grid>
-                                      </Grid>   
-                                  </Grid> 
-                                </Grid>
-                                <Grid item xs="12">
-                                  <Grid
-                                        container
-                                        spacing={0}
-                                        direction="column"
-                                        alignItems="center"
-                                        justify="center"
-                                    >
-                                      <Grid item xs={3}>
-                                        <Typography variant="caption">{(statuses[id]) ? statuses[id].status_desc:'Not provisioned'}</Typography>
-                                        <Typography variant="body2">
-                                          {(statuses[id] && statuses[id].provision_error ) ? `Error: ${statuses[id].provision_error}`:''}
-                                          {(statuses[id] && statuses[id].unprovision_error) ? `Error: ${statuses[id].unprovision_error}`:''}
-                                        </Typography>
-                                      </Grid>
-                                    </Grid>  
-                                </Grid>
-                              </Grid>
-                            )
-                            :
-                            (
-                              <Grid
-                                  container
-                                  spacing={0}
-                                  direction="column"
-                                  alignItems="center"
-                                  justify="center"
-                              >
-                                <Grid item xs={3}>
-                                  <Typography variant="caption">Not aplicable</Typography>
-                                </Grid>
-                              </Grid>  
-                            )
-                            }
+                                  return <Chip size="small" label={desc} variant="outlined" />;
+                                })()}
+                              </Stack>
+                            ) : (
+                              <Chip size="small" label="Not applicable" variant="outlined" />
+                            )}
                           </TableCell>
                           <TableCell align="left">
                               {(urls && Object.keys(urls).length > 0 && Object.keys(urls).map(provider =>(
@@ -495,7 +595,7 @@ const UseCases = (props) => {
           <TablePagination
             rowsPerPageOptions={[5, 10, 25]}
             component="div"
-            count={total}
+            count={effectiveTotal}
             rowsPerPage={rowsPerPage}
             page={page}
             onPageChange={handleChangePage}
@@ -518,6 +618,41 @@ const UseCases = (props) => {
           </Scrollbar>
         </Box>
       </Modal>
+
+      <Dialog
+        open={errorModal.open}
+        onClose={() => setErrorModal((prev) => ({ ...prev, open: false }))}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle>{errorModal.title}</DialogTitle>
+        <DialogContent dividers>
+          <Box
+            component="pre"
+            sx={{
+              m: 0,
+              p: 2,
+              borderRadius: 1,
+              bgcolor: 'grey.100',
+              color: 'error.dark',
+              fontFamily: 'monospace',
+              fontSize: '0.85rem',
+              whiteSpace: 'pre-wrap',
+              wordBreak: 'break-word'
+            }}
+          >
+            {errorModal.message}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant="contained"
+            onClick={() => setErrorModal((prev) => ({ ...prev, open: false }))}
+          >
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
 
     </Page>
   );

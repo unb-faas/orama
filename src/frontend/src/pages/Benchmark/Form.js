@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { useFormik, Form, FormikProvider } from 'formik';
 import arrowBackOutline from '@iconify/icons-eva/arrow-back-outline';
+import checkmarkFill from '@iconify/icons-eva/checkmark-fill';
 import { useNavigate, useParams, Link as RouterLink } from 'react-router-dom';
 
 // material
@@ -19,6 +20,8 @@ import {
 } from '@mui/material';
 import { LoadingButton } from '@mui/lab';
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
+import JsonParametersEditor from '../../components/JsonParametersEditor';
 import {api} from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
 
@@ -37,7 +40,7 @@ const BenchmarkForm = (props)=> {
       repetitions:1,
       name:null,
       description:null,
-      parameters:null,
+      parameters:'{}',
       activation_url:null,
       warm_up:0,
       seconds_between_repetitions:0,
@@ -65,7 +68,7 @@ const BenchmarkForm = (props)=> {
   const getBenchmark = (id) =>{
     api.get(`benchmark/${id}`).then(res=>{
         const conc = res.data.concurrences.list.join(", ")
-        res.data.parameters = (res.data.parameters) ? JSON.stringify(res.data.parameters) : null 
+        res.data.parameters = (res.data.parameters) ? JSON.stringify(res.data.parameters, null, 2) : '{}' 
         res.data.concurrences = conc
         setBenchmark(res.data)
     }).catch(e=>{
@@ -90,7 +93,18 @@ const BenchmarkForm = (props)=> {
     activation_url: Yup.string().required('Activation url required'),
     timeout: Yup.number().required('Timeout is required'),
     seconds_between_concurrences: Yup.number().required('Seconds between concurrences is required'),
-    seconds_between_repetitions: Yup.number().required('Seconds between repetitions is required')
+    seconds_between_repetitions: Yup.number().required('Seconds between repetitions is required'),
+    parameters: Yup.string()
+      .nullable()
+      .test('valid-json', 'Invalid JSON format', (value) => {
+        if (!value || !value.trim()) return true;
+        try {
+          JSON.parse(value);
+          return true;
+        } catch {
+          return false;
+        }
+      })
   });
 
   const formik = useFormik({
@@ -105,7 +119,7 @@ const BenchmarkForm = (props)=> {
             repetitions:data.repetitions,
             name:data.name,
             description:data.description,
-            parameters:JSON.parse(data.parameters),
+            parameters: data.parameters && data.parameters.trim() ? JSON.parse(data.parameters) : {},
             activation_url:data.activation_url,
             warm_up:data.warm_up,
             seconds_between_concurrences:data.seconds_between_concurrences,
@@ -133,9 +147,9 @@ const BenchmarkForm = (props)=> {
     <Page title="Form Benchmarks | Orama Framework">
         <Container>
             <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-                <Typography variant="h4" gutterBottom>
+                <PageTitle section="benchmarks">
                 {operation} Benchmark
-                </Typography>
+                </PageTitle>
             </Stack>
             <Card>
                 <CardContent>
@@ -295,30 +309,26 @@ const BenchmarkForm = (props)=> {
                                     />
                                 </Stack>
 
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField
-                                        InputLabelProps={{ shrink: true }} 
-                                        fullWidth
-                                        autoComplete="parameters"
-                                        type="text"
-                                        label="Parameters (json)"
-                                        {...getFieldProps('parameters')}
-                                        error={Boolean(touched.parameters && errors.parameters)}
-                                        helperText={touched.parameters && errors.parameters}
-                                    />
-                                </Stack>
+                                <JsonParametersEditor
+                                    name="benchmark-parameters-editor"
+                                    value={formik.values.parameters || ''}
+                                    onChange={(val) => formik.setFieldValue('parameters', val)}
+                                    onBlur={() => formik.setFieldTouched('parameters', true)}
+                                    error={touched.parameters ? errors.parameters : null}
+                                />
 
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                                     <LoadingButton
-                                        fullWidth
                                         size="large"
                                         type="submit"
                                         variant="contained"
                                         loading={isSubmitting}
+                                        startIcon={<Icon icon={checkmarkFill} />}
+                                        sx={{ minWidth: 160 }}
                                     >
                                         Save
                                     </LoadingButton>
-                                </Stack>
+                                </Box>
                             </Stack>
                         </Form>
                     </FormikProvider>
@@ -328,8 +338,8 @@ const BenchmarkForm = (props)=> {
                 <Button
                     variant="contained"
                     component={RouterLink}
-                    to=".."
-                    color="info"
+                    to="/dashboard/benchmarks"
+                    color="primary"
                     startIcon={<Icon icon={arrowBackOutline} />}
                 >
                     Back

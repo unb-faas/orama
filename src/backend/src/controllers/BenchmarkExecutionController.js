@@ -3,6 +3,7 @@ const apis = require('../utils/apis');
 const metrics = require('../utils/metrics');
 const fs = require('fs')
 const uuid = require('uuid');
+const jsonexport = require('jsonexport');
 
 module.exports = (app) => {
 
@@ -284,29 +285,31 @@ module.exports = (app) => {
       console.log(benchmark.parameters)
 
       let consolidated = []
-      for (let repetition in execution.results.raw){
-        for (let concurrence in execution.results.raw[repetition]){
-          const newValues = execution.results.raw[repetition][concurrence]
-          if (subtype === "detailed"){
-            for (const idx in newValues){
-                newValues[idx].label = `Repetition ${repetition} under ${concurrence} of concurrency`
+      if (execution && execution.results && execution.results.raw) {
+        for (let repetition in execution.results.raw){
+          for (let concurrence in execution.results.raw[repetition]){
+            const newValues = execution.results.raw[repetition][concurrence]
+            if (subtype === "detailed"){
+              for (const idx in newValues){
+                  newValues[idx].label = `Repetition ${repetition} under ${concurrence} of concurrency`
+              }
             }
-          }
-          if (subtype === "byrepetition"){
-            for (const idx in newValues){
-                newValues[idx].label = `Repetition ${repetition}`
+            if (subtype === "byrepetition"){
+              for (const idx in newValues){
+                  newValues[idx].label = `Repetition ${repetition}`
+              }
             }
-          }
-          if (subtype === "byconcurrence"){
-            for (const idx in newValues){
-                newValues[idx].label = `Concurrence: ${concurrence}`
+            if (subtype === "byconcurrence"){
+              for (const idx in newValues){
+                  newValues[idx].label = `Concurrence: ${concurrence}`
+              }
             }
-          }
-          consolidated = consolidated.concat(Object.values(newValues))
-        }  
+            consolidated = consolidated.concat(Object.values(newValues))
+          }  
+        }
       }
 
-      const parameters_with_prefix = Object.entries(benchmark.parameters).reduce((acc, [key, value]) => {
+      const parameters_with_prefix = Object.entries(benchmark.parameters || {}).reduce((acc, [key, value]) => {
         acc[`params_${key}`] = value;
         return acc;
       }, {});

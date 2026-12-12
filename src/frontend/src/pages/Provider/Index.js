@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 // components
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
 import Label from '../../components/Label';
 import Scrollbar from '../../components/Scrollbar';
 import SearchNotFound from '../../components/SearchNotFound';
@@ -158,7 +159,7 @@ const Providers = (props) => {
     setControl(!control)
   };
 
-  const emptyRows = page > 0 ? Math.max(0, (1 + page) * rowsPerPage - DATALIST.length) : 0;
+  const emptyRows = page > 0 ? Math.max(0, rowsPerPage - DATALIST.length) : 0;
 
   const filteredProviders = applySortFilter(DATALIST, getComparator(order, orderBy), filterName);
 
@@ -170,9 +171,9 @@ const Providers = (props) => {
     <Page title="Providers | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <Typography variant="h4" gutterBottom>
-            Providers
-          </Typography>
+          <PageTitle section="providers">
+            Providers ({total})
+          </PageTitle>
           <Button
             variant="contained"
             component={RouterLink}

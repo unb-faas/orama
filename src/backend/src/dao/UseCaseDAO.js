@@ -49,6 +49,16 @@ const getPage = async (queryParams) => {
     if(queryParams.provider_active) {
         query = query.andWhere("p.active", "=", queryParams.provider_active)                        
     }
+
+    if(queryParams.id_provider !== undefined && queryParams.id_provider !== '') {
+        const providerIds = String(queryParams.id_provider)
+            .split(',')
+            .map((id) => parseInt(id.trim(), 10))
+            .filter((id) => !Number.isNaN(id));
+        if (providerIds.length > 0) {
+            query = query.whereIn("a.id_provider", providerIds);
+        }
+    }
     
     if(queryParams.active) {
         query = query.andWhere(

@@ -12,6 +12,14 @@ const backend = axios.create({
   baseURL: urls.backend
 });
 
+backend.interceptors.request.use((config) => {
+  const token = localStorage.getItem('orama_auth_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 const orchestrator = axios.create({
   baseURL: urls.orchestrator
 });

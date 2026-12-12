@@ -1,95 +1,91 @@
 import { merge } from 'lodash';
 import ReactApexChart from 'react-apexcharts';
-import { useTheme, styled } from '@mui/material/styles';
-
-// material
-
-//
-import { fNumber } from '../../../utils/formatNumber';
-
+import { useTheme } from '@mui/material/styles';
+import { Box, Typography } from '@mui/material';
 import { BaseOptionChart } from '../../../components/charts';
 
-// ----------------------------------------------------------------------
-
-const CHART_HEIGHT = 350;
-const LEGEND_HEIGHT = 72;
-
-const ChartWrapperStyle = styled('div')(({ theme }) => ({
-  height: CHART_HEIGHT,
-  marginTop: theme.spacing(5),
-  '& .apexcharts-canvas svg': { height: CHART_HEIGHT },
-  '& .apexcharts-canvas svg,.apexcharts-canvas foreignObject': {
-    overflow: 'visible'
-  },
-  '& .apexcharts-legend': {
-    height: LEGEND_HEIGHT,
-    alignContent: 'center',
-    position: 'relative !important',
-    borderTop: `solid 1px ${theme.palette.divider}`,
-    top: `calc(${CHART_HEIGHT - LEGEND_HEIGHT}px) !important`
-  }
-}));
-
-
-
-const FractionsChart = (props) => {
-  const { data } = props
-
-  const chart = (data && data.plan) ? [
-    data.plan.fractions.a,
-    data.plan.fractions.b,
-    data.plan.fractions.ab,
-    data.plan.fractions.error
-  ] : []
-
+const FractionsChart = ({ data }) => {
   const theme = useTheme();
+  const baseOptions = BaseOptionChart();
 
-  const chartOptions = merge(BaseOptionChart(), {
+  const fractions = data?.plan?.fractions;
+  const series = fractions
+    ? [
+        Number(fractions.a) || 0,
+        Number(fractions.b) || 0,
+        Number(fractions.ab) || 0,
+        Number(fractions.error) || 0
+      ]
+    : [];
+
+  const total = series.reduce((acc, v) => acc + v, 0);
+
+  const chartOptions = merge({}, baseOptions, {
     colors: [
       theme.palette.primary.main,
       theme.palette.info.main,
       theme.palette.warning.main,
       theme.palette.error.main
     ],
-    chart:{
-        toolbar: {
-            show: true,
-            //  offsetX: 0,
-            //  offsetY: 0,
-            tools: {
-                download: true,
-            },
-        }, 
-    },
-    labels: ['Provider', 'Concurrence', 'Provider x Concurrence', 'Error'],
-    stroke: { colors: [theme.palette.background.paper] },
-    legend: { floating: true, horizontalAlign: 'center' },
-    dataLabels: { enabled: true, dropShadow: { enabled: false } },
-    tooltip: {
-      fillSeriesColor: false,
-      y: {
-        formatter: (seriesName) => fNumber(seriesName),
-        title: {
-          formatter: (seriesName) => `#${seriesName}`
+    chart: {
+      toolbar: {
+        show: true,
+        tools: {
+          download: true
         }
       }
     },
+    labels: ['Provider', 'Concurrence', 'Provider x Concurrence', 'Error'],
+    stroke: { colors: [theme.palette.background.paper], width: 2 },
+    legend: {
+      show: true,
+      floating: false,
+      position: 'bottom',
+      horizontalAlign: 'center'
+    },
+    dataLabels: {
+      enabled: true,
+      dropShadow: { enabled: false },
+      formatter: (val) => `${Number(val).toFixed(1)}%`
+    },
+    tooltip: {
+      fillSeriesColor: false,
+      y: {
+        formatter: (val) => `${Number(val).toFixed(2)}%`
+      }
+    },
     plotOptions: {
-      pie: { 
-        donut: { 
-            labels: { 
-                show: false 
-            }, 
-        } 
-    }
+      pie: {
+        donut: {
+          labels: {
+            show: false
+          }
+        }
+      }
     }
   });
 
-  return (
-    <ChartWrapperStyle dir="ltr">
-        <ReactApexChart type="pie" series={chart} options={chartOptions} height={250} />
-    </ChartWrapperStyle>
-  );
-}
+  if (!fractions || total <= 0) {
+    return (
+      <Box py={4} textAlign="center">
+        <Typography variant="body2" color="text.secondary">
+          No fraction data available to display.
+        </Typography>
+      </Box>
+    );
+  }
 
-export default FractionsChart
+  return (
+    <Box dir="ltr" sx={{ width: '100%', maxWidth: 460, mx: 'auto' }}>
+      <ReactApexChart
+        key={series.join('-')}
+        type="pie"
+        series={series}
+        options={chartOptions}
+        height={320}
+      />
+    </Box>
+  );
+};
+
+export default FractionsChart;

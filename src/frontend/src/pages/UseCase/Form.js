@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { useFormik, Form, FormikProvider } from 'formik';
 import arrowBackOutline from '@iconify/icons-eva/arrow-back-outline';
+import checkmarkFill from '@iconify/icons-eva/checkmark-fill';
 import { useNavigate, useParams, Link as RouterLink } from 'react-router-dom';
 
 // material
@@ -19,6 +20,8 @@ import {
 } from '@mui/material';
 import { LoadingButton } from '@mui/lab';
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
+import JsonParametersEditor from '../../components/JsonParametersEditor';
 import {api} from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
 
@@ -31,16 +34,15 @@ const UseCaseForm = (props)=> {
   const operation = (id) ? "Update" : "Create"
   const [data, setData] = useState({
       id:null,
-      name:null,
-      acronym:null,
+      name:'',
+      acronym:'',
       active:0,
-      id_provider:null,
-      provisionable:null,
-      parameters:null,
-      urls:null,
+      id_provider:'',
+      provisionable:0,
+      parameters:'{}',
+      urls:'{}',
   })
   const [providers, setProviders] = useState([])
-
 
   const getProviders = () =>{
     const params = {size:100,active:1}
@@ -53,8 +55,8 @@ const UseCaseForm = (props)=> {
 
   const getData = () =>{
     api.get(`usecase/${id}`).then(res=>{
-        res.data.urls = (res.data.urls) ? JSON.stringify(res.data.urls) : null 
-        res.data.parameters = (res.data.parameters) ? JSON.stringify(res.data.parameters) : null 
+        res.data.urls = (res.data.urls) ? JSON.stringify(res.data.urls, null, 2) : '{}' 
+        res.data.parameters = (res.data.parameters) ? JSON.stringify(res.data.parameters, null, 2) : '{}' 
         setData(res.data)
     }).catch(e=>{
         props.showMessageError(`Request failed ${e}`)
@@ -71,7 +73,29 @@ const UseCaseForm = (props)=> {
   const RegisterSchema = Yup.object().shape({
     name: Yup.string().required('Name required').max(500, 'Too Long!'),
     acronym: Yup.string().required('Acronym required').max(20, 'Too Long!'),
-    id_provider: Yup.number().required('Provider required')
+    id_provider: Yup.number().required('Provider required'),
+    parameters: Yup.string()
+      .nullable()
+      .test('valid-json', 'Invalid JSON format', (value) => {
+        if (!value || !value.trim()) return true;
+        try {
+          JSON.parse(value);
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    urls: Yup.string()
+      .nullable()
+      .test('valid-json', 'Invalid JSON format', (value) => {
+        if (!value || !value.trim()) return true;
+        try {
+          JSON.parse(value);
+          return true;
+        } catch {
+          return false;
+        }
+      })
   });
 
   const formik = useFormik({
@@ -85,8 +109,8 @@ const UseCaseForm = (props)=> {
             active:data.active,
             id_provider:data.id_provider,
             provisionable:data.provisionable,
-            parameters:JSON.parse(data.parameters),
-            urls:JSON.parse(data.urls)
+            parameters: data.parameters && data.parameters.trim() ? JSON.parse(data.parameters) : {},
+            urls: data.urls && data.urls.trim() ? JSON.parse(data.urls) : null
         }
         if(data.id){
             api.put(`usecase/${data.id}`,payload).then(res=>{
@@ -112,9 +136,9 @@ const UseCaseForm = (props)=> {
     <Page title="Form Use Case | Orama Framework">
         <Container>
             <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-                <Typography variant="h4" gutterBottom>
+                <PageTitle section="usecases">
                 {operation} Use Case
-                </Typography>
+                </PageTitle>
             </Stack>
             <Card>
                 <CardContent>
@@ -191,46 +215,35 @@ const UseCaseForm = (props)=> {
                                         <MenuItem value="0">No</MenuItem>
                                     </TextField>
                                 </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    <TextField
-                                        InputLabelProps={{ shrink: true }} 
-                                        fullWidth
-                                        autoComplete="parameters"
-                                        type="text"
-                                        label="Parameters (json)"
-                                        {...getFieldProps('parameters')}
-                                        error={Boolean(touched.parameters && errors.parameters)}
-                                        helperText={touched.parameters && errors.parameters}
+                                <JsonParametersEditor
+                                    name="usecase-parameters-editor"
+                                    value={formik.values.parameters || ''}
+                                    onChange={(val) => formik.setFieldValue('parameters', val)}
+                                    onBlur={() => formik.setFieldTouched('parameters', true)}
+                                    error={touched.parameters ? errors.parameters : null}
+                                />
+                                {((parseInt(data.provisionable,10) === 0 && parseInt(formik.values.provisionable,10) === 0) || parseInt(formik.values.provisionable,10) === 0)&&(
+                                    <JsonParametersEditor
+                                        name="usecase-urls-editor"
+                                        label="URLs (JSON)"
+                                        value={formik.values.urls || ''}
+                                        onChange={(val) => formik.setFieldValue('urls', val)}
+                                        onBlur={() => formik.setFieldTouched('urls', true)}
+                                        error={touched.urls ? errors.urls : null}
                                     />
-                                </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                    
-                                    {((parseInt(data.provisionable,10) === 0 && parseInt(formik.values.provisionable,10) === 0) || parseInt(formik.values.provisionable,10) === 0)&&(
-                                        <TextField
-                                            InputLabelProps={{ shrink: true }} 
-                                            fullWidth
-                                            autoComplete="urls"
-                                            type="string"
-                                            label="Urls (json)"
-                                            {...getFieldProps('urls')}
-                                            error={Boolean(touched.urls && errors.urls)}
-                                            helperText={touched.urls && errors.urls}
-                                        />
-                                    )}
-                                </Stack>
-                                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                                
-                                            
+                                )}
+                                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                                     <LoadingButton
-                                        fullWidth
                                         size="large"
                                         type="submit"
                                         variant="contained"
                                         loading={isSubmitting}
+                                        startIcon={<Icon icon={checkmarkFill} />}
+                                        sx={{ minWidth: 160 }}
                                     >
                                         Save
                                     </LoadingButton>
-                                </Stack>
+                                </Box>
                             </Stack>
                         </Form>
                     </FormikProvider>
@@ -240,8 +253,8 @@ const UseCaseForm = (props)=> {
                 <Button
                     variant="contained"
                     component={RouterLink}
-                    to=".."
-                    color="info"
+                    to="/dashboard/usecases"
+                    color="primary"
                     startIcon={<Icon icon={arrowBackOutline} />}
                 >
                     Back

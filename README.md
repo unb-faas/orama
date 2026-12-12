@@ -15,7 +15,7 @@ This project is the result of **Leonardo Rebouças de Carvalho**'s PhD, under th
 
 The Orama framework is composed by the following components running in Docker:
  - Gateway: an Nginx reverse proxy that exposes the Frontend and all service APIs under a single unified entrypoint (no `HOSTNAME` configuration required);
- - Frontend: a Node.Js + React application;
+ - Frontend: a Node.js + React (Vite, Material-UI v5, ApexCharts) web application with `AUTH_USERS` authentication, interactive execution/comparison analytics (Mean, Median, Percentiles, One-Way ANOVA, Failures, Warmup), $2^k$ factorial design analysis, and ML code/cost prediction (see [`docs/features.md`](docs/features.md) for details);
  - Backend: a Node.js + Express + Swagger application that receives and process requests from other services;
  - Database: a Postgres standalone instance;
  - Orchestrator: a Node.js + Express + Swagger + Terraform application that process provisioning and deprovisiong requests;
@@ -116,6 +116,7 @@ To use this framework it is necessary to have accounts in the providers that you
   - (required) KAFKA_CONTROLLER_PORT=9093
   - (required) KAFKA_EXTERNAL_PORT=9094
   - (optional) TERRAFORM_VERSION=1.3.7
+  - (optional) AUTH_USERS=`[comma-separated user:pass pairs, e.g. admin:orama,user2:secret]`
   - (optional) EXTERNAL_KAFKA_HOST=`[public/LAN IP or DNS, required only for remote benchmarker-worker instances]`
   - (required) POSTGRES_DB=`[database]`
   - (required) POSTGRES_USER=`[database user]`

@@ -21,7 +21,7 @@ const defaultFields = [
     'u.acronym as usecase_acronym',
 ]
 .concat(conn.raw("(select count(*) from tb_benchmark_execution as b where id_benchmark = a.id and b.finished = 0) as execution_running "))
-.concat(conn.raw("(select count(*) from tb_benchmark_execution as b where id_benchmark = a.id and b.finished = -1) as execution_error "))
+.concat(conn.raw("(select count(*) from tb_benchmark_execution as b where id_benchmark = a.id and b.finished = -1 and b.id = (select max(id) from tb_benchmark_execution where id_benchmark = a.id)) as execution_error "))
 
 const getById = async (id) => {
     /* Querying */
@@ -66,6 +66,47 @@ const getPage = async (queryParams) => {
 
     if(queryParams.onlyWithExecutions == "true") {
         query = query.andWhereRaw("(select count(*) from tb_benchmark_execution where id_benchmark = a.id) > 0")                   
+    }
+
+    if(queryParams.id_provider !== undefined && queryParams.id_provider !== '') {
+        const providerIds = String(queryParams.id_provider)
+            .split(',')
+            .map((id) => parseInt(id.trim(), 10))
+            .filter((id) => !Number.isNaN(id));
+        if (providerIds.length > 0) {
+            query = query.whereIn("u.id_provider", providerIds);
+        }
+    }
+
+    if(queryParams.id_usecase !== undefined && queryParams.id_usecase !== '') {
+        const usecaseIds = String(queryParams.id_usecase)
+            .split(',')
+            .map((id) => parseInt(id.trim(), 10))
+            .filter((id) => !Number.isNaN(id));
+        if (usecaseIds.length > 0) {
+            query = query.whereIn("a.id_usecase", usecaseIds);
+        }
+    }
+
+    if(queryParams.statuses !== undefined && queryParams.statuses !== '') {
+        const statusList = String(queryParams.statuses)
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+        if (statusList.length > 0) {
+            const readySql = "(u.urls is not null and jsonb_typeof(u.urls::jsonb) = 'object' and a.activation_url is not null and a.activation_url <> '' and exists (select 1 from jsonb_each(u.urls::jsonb) as p(k, v) where jsonb_typeof(v) = 'object' and coalesce(v ->> a.activation_url, '') <> ''))";
+            query = query.where(function () {
+                if (statusList.includes('ready')) {
+                    this.orWhereRaw(readySql);
+                }
+                if (statusList.includes('idle')) {
+                    this.orWhereRaw(`not ${readySql}`);
+                }
+                if (statusList.includes('with_executions')) {
+                    this.orWhereRaw("(select count(*) from tb_benchmark_execution where id_benchmark = a.id) > 0");
+                }
+            });
+        }
     }
    
     /* Counting */

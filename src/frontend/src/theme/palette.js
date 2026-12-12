@@ -29,11 +29,11 @@ const GREY = {
 };
 
 const PRIMARY = {
-  lighter: '#C8FACD',
-  light: '#5BE584',
-  main: '#00AB55',
-  dark: '#007B55',
-  darker: '#005249',
+  lighter: '#FFE8D6',
+  light: '#FF944D',
+  main: '#FF6600',
+  dark: '#CC5200',
+  darker: '#993D00',
   contrastText: '#fff'
 };
 const SECONDARY = {

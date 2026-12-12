@@ -1,45 +1,52 @@
 import PropTypes from 'prop-types';
 import { useEffect } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { Icon } from '@iconify/react';
+import chevronLeftFill from '@iconify/icons-eva/chevron-left-fill';
+import chevronRightFill from '@iconify/icons-eva/chevron-right-fill';
 // material
 import { styled } from '@mui/material/styles';
-import { Box, Link, Button, Drawer, Typography, Avatar, Stack } from '@mui/material';
+import { Box, Drawer, IconButton, Tooltip } from '@mui/material';
 // components
-import Logo from '../../components/Logo';
 import Scrollbar from '../../components/Scrollbar';
 import NavSection from '../../components/NavSection';
 import { MHidden } from '../../components/@material-extend';
 //
 import sidebarConfig from './SidebarConfig';
-import account from '../../_mocks_/account';
 
 // ----------------------------------------------------------------------
 
 const DRAWER_WIDTH = 280;
+const COLLAPSED_DRAWER_WIDTH = 76;
+const APPBAR_DESKTOP = 72;
 
-const RootStyle = styled('div')(({ theme }) => ({
+const RootStyle = styled('div', {
+  shouldForwardProp: (prop) => prop !== 'collapsed'
+})(({ theme, collapsed }) => ({
   [theme.breakpoints.up('lg')]: {
     flexShrink: 0,
-    width: DRAWER_WIDTH
+    width: collapsed ? COLLAPSED_DRAWER_WIDTH : DRAWER_WIDTH,
+    transition: theme.transitions.create('width', {
+      duration: theme.transitions.duration.shorter
+    })
   }
-}));
-
-const AccountStyle = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  padding: theme.spacing(2, 2.5),
-  borderRadius: theme.shape.borderRadiusSm,
-  backgroundColor: theme.palette.grey[200]
 }));
 
 // ----------------------------------------------------------------------
 
 DashboardSidebar.propTypes = {
   isOpenSidebar: PropTypes.bool,
-  onCloseSidebar: PropTypes.func
+  onCloseSidebar: PropTypes.func,
+  isCollapsed: PropTypes.bool,
+  onToggleCollapse: PropTypes.func
 };
 
-export default function DashboardSidebar({ isOpenSidebar, onCloseSidebar }) {
+export default function DashboardSidebar({
+  isOpenSidebar,
+  onCloseSidebar,
+  isCollapsed = false,
+  onToggleCollapse
+}) {
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -49,94 +56,55 @@ export default function DashboardSidebar({ isOpenSidebar, onCloseSidebar }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  const renderContent = (
+  const renderContent = (collapsed = false) => (
     <Scrollbar
       sx={{
         height: '100%',
         '& .simplebar-content': { height: '100%', display: 'flex', flexDirection: 'column' }
       }}
     >
-      <Box sx={{ px: 2.5, py: 3 }}>
-        <Box component={RouterLink} to="/" sx={{ display: 'inline-flex' }}>
-          <Logo />
-        </Box>
+      <Box
+        sx={{
+          px: collapsed ? 1 : 2,
+          py: 1.5,
+          display: 'flex',
+          justifyContent: collapsed ? 'center' : 'flex-end',
+          alignItems: 'center'
+        }}
+      >
+        {onToggleCollapse && (
+          <Tooltip title={collapsed ? 'Expand menu' : 'Collapse menu'} placement="right" arrow>
+            <IconButton
+              onClick={onToggleCollapse}
+              size="small"
+              sx={{
+                border: (theme) => `1px solid ${theme.palette.divider}`,
+                bgcolor: 'background.paper'
+              }}
+            >
+              <Icon icon={collapsed ? chevronRightFill : chevronLeftFill} width={20} height={20} />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
 
-      {/*
-
-      <Box sx={{ mb: 5, mx: 2.5 }}>
-        <Link underline="none" component={RouterLink} to="#">
-          <AccountStyle>
-            <Avatar src={account.photoURL} alt="photoURL" />
-            <Box sx={{ ml: 2 }}>
-              <Typography variant="subtitle2" sx={{ color: 'text.primary' }}>
-                {account.displayName}
-              </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                {account.role}
-              </Typography>
-            </Box>
-          </AccountStyle>
-        </Link>
-      </Box>
-
-      */}
-
-      <NavSection navConfig={sidebarConfig} />
+      <NavSection navConfig={sidebarConfig} collapsed={collapsed} />
 
       <Box sx={{ flexGrow: 1 }} />
-
-      {/* <Box sx={{ px: 2.5, pb: 3, mt: 10 }}>
-        <Stack
-          alignItems="center"
-          spacing={3}
-          sx={{
-            p: 2.5,
-            pt: 5,
-            borderRadius: 2,
-            position: 'relative',
-            bgcolor: 'grey.200'
-          }}
-        >
-          <Box
-            component="img"
-            src="/static/illustrations/illustration_avatar.png"
-            sx={{ width: 100, position: 'absolute', top: -50 }}
-          />
-
-          <Box sx={{ textAlign: 'center' }}>
-            <Typography gutterBottom variant="h6">
-              Get more?
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              From only $69
-            </Typography>
-          </Box>
-
-          <Button
-            fullWidth
-            href="https://material-ui.com/store/items/minimal-dashboard/"
-            target="_blank"
-            variant="contained"
-          >
-            Upgrade to Pro
-          </Button>
-        </Stack>
-        </Box> */}
     </Scrollbar>
   );
 
   return (
-    <RootStyle>
+    <RootStyle collapsed={isCollapsed}>
       <MHidden width="lgUp">
         <Drawer
           open={isOpenSidebar}
           onClose={onCloseSidebar}
           PaperProps={{
-            sx: { width: DRAWER_WIDTH }
+            sx: { width: DRAWER_WIDTH, pt: 1 }
           }}
         >
-          {renderContent}
+          {renderContent(false)}
         </Drawer>
       </MHidden>
 
@@ -146,12 +114,19 @@ export default function DashboardSidebar({ isOpenSidebar, onCloseSidebar }) {
           variant="persistent"
           PaperProps={{
             sx: {
-              width: DRAWER_WIDTH,
-              bgcolor: 'background.default'
+              width: isCollapsed ? COLLAPSED_DRAWER_WIDTH : DRAWER_WIDTH,
+              top: APPBAR_DESKTOP,
+              height: `calc(100% - ${APPBAR_DESKTOP}px)`,
+              bgcolor: 'background.default',
+              overflowX: 'hidden',
+              transition: (theme) =>
+                theme.transitions.create('width', {
+                  duration: theme.transitions.duration.shorter
+                })
             }
           }}
         >
-          {renderContent}
+          {renderContent(isCollapsed)}
         </Drawer>
       </MHidden>
     </RootStyle>

@@ -17,6 +17,30 @@ function makeCallbackList(list,keycloak,checkRoles){
 module.exports = (app) => {       
     
   /*******************************************
+  *                   Auth
+  ********************************************/
+  router
+    .route(`/auth/login`)
+    .post(
+      app.controllers.AuthController.login
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Auth']
+        #swagger.responses[200] = { description: "Successful" }
+        #swagger.responses[401] = { description: "Unauthorized" }
+        */
+    )
+  router
+    .route(`/auth/me`)
+    .get(
+      app.controllers.AuthController.me
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Auth']
+        #swagger.responses[200] = { description: "Successful" }
+        #swagger.responses[401] = { description: "Unauthorized" }
+        */
+    )
+
+  /*******************************************
   *                   Info
   ********************************************/
   router

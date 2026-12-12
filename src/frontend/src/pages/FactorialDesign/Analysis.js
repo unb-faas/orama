@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { useFormik, Form, FormikProvider } from 'formik';
 import arrowBackOutline from '@iconify/icons-eva/arrow-back-outline';
+import downloadOutline from '@iconify/icons-eva/download-outline';
 import checkCircleFill from '@iconify/icons-bi/check-circle-fill';
 import roundCancel from '@iconify/icons-ic/round-cancel';
 import { useNavigate, useParams, Link as RouterLink } from 'react-router-dom';
@@ -41,6 +42,7 @@ import ReactApexChart from 'react-apexcharts';
 import { useTheme, styled } from '@mui/material/styles';
 import Scrollbar from '../../components/Scrollbar';
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
 import {api} from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
 
@@ -99,13 +101,34 @@ const FactorialDesignAnalysis = (props)=> {
     }
   },[id]);
 
+  const handleDownloadJson = () => {
+    if (!data) return;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `factorial-design-${data.id || id}-analysis.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Page title="Factorial Design Analysis | Orama Framework">
         <Container>
             <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-                <Typography variant="h4" gutterBottom>
+                <PageTitle section="factorialDesigns">
                     Factorial Design Analysis
-                </Typography>
+                </PageTitle>
+                <Button
+                    variant="outlined"
+                    startIcon={<Icon icon={downloadOutline} />}
+                    disabled={!data || !data.id}
+                    onClick={handleDownloadJson}
+                >
+                    Download JSON
+                </Button>
             </Stack>
                 <Box>
                         {(data && data.validate && !data.validate.result ? (
@@ -585,8 +608,8 @@ const FactorialDesignAnalysis = (props)=> {
                 <Button
                     variant="contained"
                     component={RouterLink}
-                    to="../.."
-                    color="info"
+                    to="/dashboard/factorialDesigns"
+                    color="primary"
                     startIcon={<Icon icon={arrowBackOutline} />}
                 >
                     Back

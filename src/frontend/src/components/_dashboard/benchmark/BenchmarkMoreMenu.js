@@ -16,7 +16,7 @@ import { withSnackbar } from '../../../hooks/withSnackbar';
 // ----------------------------------------------------------------------
 
 const BenchmarkMoreMenu = (props) => {
-  const { row, usecases, id_usecase, usecase_acronym, id_benchmark, concurrences, repetitions, getData, playBenchmark, stopBenchmark} = props
+  const { row, isReady, usecases, id_usecase, usecase_acronym, id_benchmark, concurrences, repetitions, getData, playBenchmark, stopBenchmark} = props
   const ref = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const confirm = useConfirm()
@@ -54,7 +54,7 @@ const BenchmarkMoreMenu = (props) => {
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
 
-        {(parseInt(row.execution_running,10) === 0 && usecases && usecases[row.id_usecase] && usecases[row.id_usecase].urls && Object.keys(usecases[row.id_usecase].urls).length > 0 && row.activation_url) && (
+        {(parseInt(row.execution_running,10) === 0 && isReady) && (
           <MenuItem sx={{ color: 'text.primary' }} onClick={(event)=>{playBenchmark(row.id)}}>
             <ListItemIcon >
               <Icon icon={playCircleFilled} width={24} height={24} />
@@ -63,7 +63,7 @@ const BenchmarkMoreMenu = (props) => {
           </MenuItem>
         )}
 
-        {(parseInt(row.execution_running,10) !== 0 && usecases && usecases[row.id_usecase] && usecases[row.id_usecase].urls && Object.keys(usecases[row.id_usecase].urls).length > 0 && row.activation_url) && (
+        {(parseInt(row.execution_running,10) !== 0 && isReady) && (
           <MenuItem sx={{ color: 'text.primary' }} onClick={(event)=>{stopBenchmark(row.id)}}>
             <ListItemIcon >
               <Icon icon={stopCircleFill} width={24} height={24} />

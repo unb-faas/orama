@@ -110,6 +110,8 @@ services:
       - DB_NAME=${POSTGRES_DB}
       - DB_PORT=5432
       - DB_HOST=${DATABASE_HOST:-database}
+      - AUTH_USERS=${AUTH_USERS:-admin:orama}
+      - AUTH_SECRET=${AUTH_SECRET:-orama-session-secret}
       - REACT_APP_PORT=3001
       - REACT_APP_BACKEND_URL=${INTERNAL_BACKEND_URL:-http://backend:3001/backend/api/v1}
       - REACT_APP_BENCHMARKER_URL=${INTERNAL_BENCHMARKER_URL:-http://benchmarker:3100/}

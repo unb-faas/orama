@@ -26,6 +26,7 @@ import {
 } from '@mui/material';
 // components
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
 import Scrollbar from '../../components/Scrollbar';
 import SearchNotFound from '../../components/SearchNotFound';
 import { FactorialDesignListHead, FactorialDesignListToolbar, FactorialDesignMoreMenu } from '../../components/_dashboard/factorialDesign';
@@ -130,15 +131,15 @@ const FactorialDesign = (props) => {
     setControl(!control)
   };
 
-  const emptyRows = page > 0 ? Math.max(0, (1 + page) * rowsPerPage - DATALIST.length) : 0;
+  const emptyRows = page > 0 ? Math.max(0, rowsPerPage - DATALIST.length) : 0;
 
   return (
     <Page title="Use Cases | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <Typography variant="h4" gutterBottom>
-            Factorial Designs
-          </Typography>
+          <PageTitle section="factorialDesigns">
+            Factorial Designs ({total})
+          </PageTitle>
 
           <Button
             variant="contained"

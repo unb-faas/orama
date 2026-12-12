@@ -26,6 +26,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 // components
 import { withSnackbar } from '../../hooks/withSnackbar';
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
 import Scrollbar from '../../components/Scrollbar';
 import SearchNotFound from '../../components/SearchNotFound';
 import { BenchmarkListHead, BenchmarkListToolbar, BenchmarkMoreMenu } from '../../components/_dashboard/benchmark';
@@ -85,11 +86,61 @@ const Benchmarks = (props) => {
   const [DATALIST, setDATALIST] = useState([]);
   const [providers, setProviders] = useState({});
   const [usecases, setUsecases] = useState({});
+  const [usecaseStatuses, setUsecaseStatuses] = useState({});
   const [total, setTotal] = useState(0);
-  const [onlyWithExecutions, setOnlyWithExecutions] = useState(localStorage.getItem('benchmark-only-with-executions') ? localStorage.getItem('benchmark-only-with-executions') : false);
+  const [filterProviders, setFilterProviders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('benchmark-filter-providers');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [filterUsecases, setFilterUsecases] = useState(() => {
+    try {
+      const saved = localStorage.getItem('benchmark-filter-usecases');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [filterStatuses, setFilterStatuses] = useState(() => {
+    try {
+      const saved = localStorage.getItem('benchmark-filter-statuses');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   
-  const getData = (page,rowsPerPage,orderBy,order,filterName) =>{
-    const params = {page,size:rowsPerPage,provider_active:1,usecase_active:1,"orderBy":orderBy,"order":order,"filterName":filterName, "onlyWithExecutions":onlyWithExecutions}
+  const getData = (
+    page,
+    rowsPerPage,
+    orderBy,
+    order,
+    filterName,
+    providerIds = filterProviders,
+    usecaseIds = filterUsecases,
+    statusesFilter = filterStatuses
+  ) => {
+    const params = {
+      page,
+      size: rowsPerPage,
+      provider_active: 1,
+      usecase_active: 1,
+      orderBy,
+      order,
+      filterName
+    };
+    if (Array.isArray(providerIds) && providerIds.length > 0) {
+      params.id_provider = providerIds.join(',');
+    }
+    if (Array.isArray(usecaseIds) && usecaseIds.length > 0) {
+      params.id_usecase = usecaseIds.join(',');
+    }
+    if (Array.isArray(statusesFilter) && statusesFilter.length > 0) {
+      params.statuses = statusesFilter.join(',');
+    }
     api.list('benchmark','backend',params).then(res=>{
       setDATALIST(res.data.data)
       setTotal(res.data.total)
@@ -134,7 +185,47 @@ const Benchmarks = (props) => {
     getUsecasesData()
     const interval=setInterval(getData,5000,page,rowsPerPage,orderBy,order,filterName)
     return()=>clearInterval(interval)
-  },[control]); 
+  },[control]);
+
+  const hasValidActivationUrl = (usecase, activationUrl) => {
+    if (!usecase || !usecase.urls || !activationUrl) return false;
+    return Object.values(usecase.urls).some(
+      (providerUrls) =>
+        providerUrls &&
+        typeof providerUrls[activationUrl] === 'string' &&
+        providerUrls[activationUrl].trim() !== ''
+    );
+  };
+
+  useEffect(() => {
+    const seen = new Set();
+    DATALIST.forEach((row) => {
+      const uc = usecases[row.id_usecase];
+      if (
+        uc &&
+        parseInt(uc.provisionable, 10) === 1 &&
+        hasValidActivationUrl(uc, row.activation_url) &&
+        !seen.has(uc.id)
+      ) {
+        seen.add(uc.id);
+        api.list(`status/${uc.id}/${uc.acronym}`, 'orchestrator').then((res) => {
+          if (res && res.data) {
+            setUsecaseStatuses((prev) => ({ ...prev, [uc.id]: res.data }));
+          }
+        }).catch(() => {});
+      }
+    });
+  }, [DATALIST, usecases]);
+
+  const isBenchmarkReady = (row) => {
+    const uc = usecases && usecases[row.id_usecase];
+    if (!hasValidActivationUrl(uc, row.activation_url)) return false;
+    if (parseInt(uc.provisionable, 10) === 1) {
+      const st = usecaseStatuses[uc.id];
+      if (st && parseInt(st.status, 10) !== 2) return false;
+    }
+    return true;
+  };
 
   const handleRequestSort = (event, property) => {
     const isAsc = orderBy === property && order === 'asc';
@@ -192,9 +283,55 @@ const Benchmarks = (props) => {
     setControl(!control)
   };
 
+  const providerList = Object.values(providers);
+  const usecaseList = Object.values(usecases).filter(
+    (u) => filterProviders.length === 0 || filterProviders.includes(String(u.id_provider))
+  );
+
+  const handleFilterByProviders = (event) => {
+    const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
+    let val = raw;
+    if (raw.includes('__ALL__')) {
+      const allIds = providerList.map((p) => String(p.id));
+      val = filterProviders.length === allIds.length ? [] : allIds;
+    }
+    localStorage.setItem('benchmark-filter-providers', JSON.stringify(val));
+    setFilterProviders(val);
+    setPage(0);
+    setControl(!control);
+  };
+
+  const handleFilterByUsecases = (event) => {
+    const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
+    let val = raw;
+    if (raw.includes('__ALL__')) {
+      const allIds = usecaseList.map((u) => String(u.id));
+      val = filterUsecases.length === allIds.length ? [] : allIds;
+    }
+    localStorage.setItem('benchmark-filter-usecases', JSON.stringify(val));
+    setFilterUsecases(val);
+    setPage(0);
+    setControl(!control);
+  };
+
+  const handleFilterByStatuses = (event) => {
+    const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
+    let val = raw;
+    if (raw.includes('__ALL__')) {
+      const allStatuses = ['ready', 'idle', 'with_executions'];
+      val = filterStatuses.length === allStatuses.length ? [] : allStatuses;
+    }
+    localStorage.setItem('benchmark-filter-statuses', JSON.stringify(val));
+    setFilterStatuses(val);
+    setPage(0);
+    setControl(!control);
+  };
+
   const checkWorkers = async () => {
     const worker_list = await api.list('worker','backend',{});
-    return worker_list.data.data.filter(worker => parseInt(worker.health,10) === 1).length;
+    return worker_list.data.data.filter(
+      (worker) => parseInt(worker.active, 10) === 1 && parseInt(worker.health, 10) === 1
+    ).length;
   }
 
   const playBenchmark = async (id) =>{
@@ -240,7 +377,7 @@ const Benchmarks = (props) => {
         }
       }
     } else {
-      props.showMessageError(`Aborted! None workers are Health`)
+      props.showMessageError(`Aborted! No active healthy workers available.`)
     }
   }
 
@@ -286,22 +423,15 @@ const Benchmarks = (props) => {
     }
   }
 
-  const emptyRows = page > 0 ? Math.max(0, (1 + page) * rowsPerPage - DATALIST.length) : 0;
-
-  const handleChangeOnlyWithExecutions = (event) => {
-    localStorage.setItem('benchmark-only-with-executions', event.target.checked);
-    setOnlyWithExecutions(event.target.checked);
-    setPage(0);
-    setControl(!control)
-  };
+  const emptyRows = page > 0 ? Math.max(0, rowsPerPage - DATALIST.length) : 0;
 
   return (
     <Page title="Benchmarks | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <Typography variant="h4" gutterBottom>
-            Benchmarks
-          </Typography>
+          <PageTitle section="benchmarks">
+            Benchmarks ({total})
+          </PageTitle>
           <Button
             variant="contained"
             component={RouterLink}
@@ -317,11 +447,17 @@ const Benchmarks = (props) => {
             numSelected={selected.length}
             filterName={filterName}
             onFilterName={handleFilterByName}
+            providers={providerList}
+            filterProviders={filterProviders}
+            onFilterProviders={handleFilterByProviders}
+            usecases={usecaseList}
+            filterUsecases={filterUsecases}
+            onFilterUsecases={handleFilterByUsecases}
+            filterStatuses={filterStatuses}
+            onFilterStatuses={handleFilterByStatuses}
             selected={selected}
             setSelected={setSelected}
             playBenchmark={playBenchmark}
-            onlyWithExecutions={onlyWithExecutions}
-            handleChangeOnlyWithExecutions={handleChangeOnlyWithExecutions}
           /> 
           <Scrollbar>
             <TableContainer sx={{ minWidth: 800 }}>
@@ -386,7 +522,7 @@ const Benchmarks = (props) => {
                             (
                               <div>
                                 {
-                                  (usecases && usecases[row.id_usecase] && usecases[row.id_usecase].urls && Object.keys(usecases[row.id_usecase].urls).length > 0 && activation_url) ? 
+                                  isBenchmarkReady(row) ? 
                                   (
                                     <Typography variant="overline">Ready</Typography>
                                   )
@@ -400,7 +536,7 @@ const Benchmarks = (props) => {
                             }
                           </TableCell>
                           <TableCell align="right">
-                            <BenchmarkMoreMenu usecases={usecases} row={row} props={props} getData={getData} repetitions={repetitions} concurrences={concurrences.list} id_benchmark={id} id_usecase={id_usecase} usecase_acronym={(usecases[id_usecase])?usecases[id_usecase].acronym:null} playBenchmark={playBenchmark} stopBenchmark={stopBenchmark}/>
+                            <BenchmarkMoreMenu usecases={usecases} isReady={isBenchmarkReady(row)} row={row} props={props} getData={getData} repetitions={repetitions} concurrences={concurrences.list} id_benchmark={id} id_usecase={id_usecase} usecase_acronym={(usecases[id_usecase])?usecases[id_usecase].acronym:null} playBenchmark={playBenchmark} stopBenchmark={stopBenchmark}/>
                           </TableCell>
                         </TableRow>
                       );
