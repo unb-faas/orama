@@ -249,7 +249,10 @@ const Providers = (props) => {
                   <TableBody>
                     <TableRow>
                       <TableCell align="center" colSpan={6} sx={{ py: 3 }}>
-                        <SearchNotFound searchQuery={filterName} />
+                        <SearchNotFound
+                          searchQuery={filterName || ''}
+                          hasFilters={Boolean(filterName && filterName.trim())}
+                        />
                       </TableCell>
                     </TableRow>
                   </TableBody>

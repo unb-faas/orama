@@ -6,7 +6,7 @@ import plusFill from '@iconify/icons-eva/plus-fill';
 import checkCircleFilled from '@iconify/icons-ant-design/check-circle-filled';
 import outlineCancel from '@iconify/icons-ic/outline-cancel';
 import alertTriangleOutline from '@iconify/icons-eva/alert-triangle-outline';
-import fileTextOutline from '@iconify/icons-eva/file-text-outline';
+import outlineTerminal from '@iconify/icons-ic/outline-terminal';
 import { Link as RouterLink } from 'react-router-dom';
 import Modal from '@mui/material/Modal';
 
@@ -240,7 +240,7 @@ const UseCases = (props) => {
     const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
     let val = raw;
     if (raw.includes('__ALL__')) {
-      const allStatuses = ['provisioned', 'error', 'unprovisioned'];
+      const allStatuses = ['provisioned', 'running', 'error', 'unprovisioned'];
       val = filterStatuses.length === allStatuses.length ? [] : allStatuses;
     }
     localStorage.setItem('usecase-filter-statuses', JSON.stringify(val));
@@ -295,6 +295,7 @@ const UseCases = (props) => {
     const statusCode = statuses[row.id] ? parseInt(statuses[row.id].status, 10) : 0;
     return (
       (filterStatuses.includes('provisioned') && statusCode === 2) ||
+      (filterStatuses.includes('running') && (statusCode === 1 || statusCode === 3)) ||
       (filterStatuses.includes('error') && (statusCode === 5 || statusCode === 6)) ||
       (filterStatuses.includes('unprovisioned') && (statusCode === 0 || statusCode === 4))
     );
@@ -463,7 +464,7 @@ const UseCases = (props) => {
                                               )
                                             }
                                           >
-                                            <Icon icon={fileTextOutline} width={18} height={18} />
+                                            <Icon icon={outlineTerminal} width={18} height={18} />
                                           </IconButton>
                                         </Tooltip>
                                       </>
@@ -537,7 +538,7 @@ const UseCases = (props) => {
                                               )
                                             }
                                           >
-                                            <Icon icon={fileTextOutline} width={18} height={18} />
+                                            <Icon icon={outlineTerminal} width={18} height={18} />
                                           </IconButton>
                                         </Tooltip>
                                       </>
@@ -579,11 +580,18 @@ const UseCases = (props) => {
                     </TableRow>
                   )}
                 </TableBody>
-                {!DATALIST.length > 0 && (
+                {visibleRows.length === 0 && (
                   <TableBody>
                     <TableRow>
                       <TableCell align="center" colSpan={9} sx={{ py: 3 }}>
-                        <SearchNotFound searchQuery={filterName} />
+                        <SearchNotFound
+                          searchQuery={filterName || ''}
+                          hasFilters={Boolean(
+                            (filterName && filterName.trim()) ||
+                              filterProvider.length > 0 ||
+                              filterStatuses.length > 0
+                          )}
+                        />
                       </TableCell>
                     </TableRow>
                   </TableBody>

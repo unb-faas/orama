@@ -68,6 +68,7 @@ UseCaseListToolbar.propTypes = {
 
 const STATUS_OPTIONS = [
   { value: 'provisioned', label: 'Provisioned' },
+  { value: 'running', label: 'Running' },
   { value: 'error', label: 'Error' },
   { value: 'unprovisioned', label: 'Unprovisioned' }
 ];

@@ -63,7 +63,7 @@ const UseCaseMoreMenu = (props) => {
       >
 
         {(parseInt(row.provisionable,10)===1 && (!status || (status && status.status!==2))) && (
-          <MenuItem sx={{ color: 'text.primary' }} onClick={(event) => handleProvision(row.id)}>
+          <MenuItem sx={{ color: 'text.primary' }} onClick={() => { setIsOpen(false); handleProvision(row.id); }}>
             <ListItemIcon>
               <Icon icon={cloudComputer} width={24} height={24} />
             </ListItemIcon>
@@ -72,7 +72,7 @@ const UseCaseMoreMenu = (props) => {
         )}
 
         {(parseInt(row.provisionable,10)===1 && (status && (status.status===1 || status.status===2 || status.status===5 || status.status===6))) && (
-          <MenuItem sx={{ color: 'text.primary' }} onClick={(event) => handleUnprovision(row.id)} >
+          <MenuItem sx={{ color: 'text.primary' }} onClick={() => { setIsOpen(false); handleUnprovision(row.id); }}>
             <ListItemIcon>
               <Icon icon={documentHeaderRemove24Regular} width={24} height={24} />
             </ListItemIcon>

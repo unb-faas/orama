@@ -55,7 +55,7 @@ const BenchmarkMoreMenu = (props) => {
       >
 
         {(parseInt(row.execution_running,10) === 0 && isReady) && (
-          <MenuItem sx={{ color: 'text.primary' }} onClick={(event)=>{playBenchmark(row.id)}}>
+          <MenuItem sx={{ color: 'text.primary' }} onClick={() => { setIsOpen(false); playBenchmark(row.id); }}>
             <ListItemIcon >
               <Icon icon={playCircleFilled} width={24} height={24} />
             </ListItemIcon>
@@ -64,7 +64,7 @@ const BenchmarkMoreMenu = (props) => {
         )}
 
         {(parseInt(row.execution_running,10) !== 0 && isReady) && (
-          <MenuItem sx={{ color: 'text.primary' }} onClick={(event)=>{stopBenchmark(row.id)}}>
+          <MenuItem sx={{ color: 'text.primary' }} onClick={() => { setIsOpen(false); stopBenchmark(row.id); }}>
             <ListItemIcon >
               <Icon icon={stopCircleFill} width={24} height={24} />
             </ListItemIcon>

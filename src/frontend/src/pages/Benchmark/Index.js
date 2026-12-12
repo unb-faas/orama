@@ -551,7 +551,15 @@ const Benchmarks = (props) => {
                   <TableBody>
                     <TableRow>
                       <TableCell align="center" colSpan={10} sx={{ py: 3 }}>
-                        <SearchNotFound searchQuery={filterName} />
+                        <SearchNotFound
+                          searchQuery={filterName || ''}
+                          hasFilters={Boolean(
+                            (filterName && filterName.trim()) ||
+                              filterProviders.length > 0 ||
+                              filterUsecases.length > 0 ||
+                              filterStatuses.length > 0
+                          )}
+                        />
                       </TableCell>
                     </TableRow>
                   </TableBody>
