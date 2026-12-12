@@ -257,6 +257,34 @@ exports.seed = async function (knex, Promise) {
 
         // Sequence Aligner (FaaS) for AFMC framework
 
+        {
+          id: 290,
+          name: "AZF (512mb) with sequence aligner",
+          acronym: "azfaligner",
+          active: 1,
+          id_provider: 2,
+          provisionable: 1,
+          parameters: { memory: 512 }
+        },
+        {
+          id: 291,
+          name: "AZF (2048mb) with sequence aligner",
+          acronym: "azfaligner",
+          active: 1,
+          id_provider: 2,
+          provisionable: 1,
+          parameters: { memory: 2048 }
+        },
+        {
+          id: 292,
+          name: "AZF (4096mb) with sequence aligner",
+          acronym: "azfaligner",
+          active: 1,
+          id_provider: 2,
+          provisionable: 1,
+          parameters: { memory: 4096 }
+        },
+
         {     
           id: 297,
           name: "AZF with sequence aligner",
@@ -264,7 +292,7 @@ exports.seed = async function (knex, Promise) {
           active: 1,
           id_provider:2,
           provisionable: 1,
-          parameters:{},
+          parameters:{ memory: 2048 },
         },
         
         // Sequence Aligner (VM) for Node2FaaS framework    
