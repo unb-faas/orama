@@ -7,6 +7,7 @@ import moreVerticalFill from '@iconify/icons-eva/more-vertical-fill';
 import cloudComputer from '@iconify/icons-grommet-icons/cloud-computer';
 import magic from '@iconify/icons-grommet-icons/magic';
 import documentHeaderRemove24Regular from '@iconify/icons-fluent/document-header-remove-24-regular';
+import baselineCleaningServices from '@iconify/icons-ic/baseline-cleaning-services';
 
 // material
 import { Menu, MenuItem, IconButton, ListItemIcon, ListItemText } from '@mui/material';
@@ -17,7 +18,7 @@ import { withSnackbar } from '../../../hooks/withSnackbar';
 // ----------------------------------------------------------------------
 
 const UseCaseMoreMenu = (props) => {
-  const { row, status, getData, handleProvision, handleUnprovision} = props
+  const { row, status, getData, handleProvision, handleUnprovision, handleClearProvision } = props
   const ref = useRef(null);
   const [isOpen, setIsOpen] = useState(false)
   const confirm = useConfirm()
@@ -77,6 +78,15 @@ const UseCaseMoreMenu = (props) => {
               <Icon icon={documentHeaderRemove24Regular} width={24} height={24} />
             </ListItemIcon>
             <ListItemText primary="Unprovision" primaryTypographyProps={{ variant: 'body2' }} />
+          </MenuItem>
+        )}
+
+        {(parseInt(row.provisionable,10)===1 && status && parseInt(status.status,10)!==0) && (
+          <MenuItem sx={{ color: 'warning.dark' }} onClick={() => { setIsOpen(false); handleClearProvision(row); }}>
+            <ListItemIcon sx={{ color: 'warning.dark' }}>
+              <Icon icon={baselineCleaningServices} width={24} height={24} />
+            </ListItemIcon>
+            <ListItemText primary="Clear Provision" primaryTypographyProps={{ variant: 'body2' }} />
           </MenuItem>
         )}
 

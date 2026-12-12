@@ -137,7 +137,21 @@ const FactorialDesign = (props) => {
     <Page title="Use Cases | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <PageTitle section="factorialDesigns">
+          <PageTitle
+            section="factorialDesigns"
+            info={{
+              title: 'Factorial Designs',
+              purpose:
+                'Factorial Designs let you run structured statistical experiments (2^k factorial analysis) across multiple factor combinations (such as providers, memory sizes, or workloads) to identify which factors have the greatest impact on performance.',
+              operations: [
+                { name: 'New Design', description: 'Define factors, levels, and associated benchmarks to build a factorial experiment.' },
+                { name: 'Search', description: 'Filter factorial designs by name.' },
+                { name: 'Analysis', description: 'Open the statistical analysis view (via the row menu ⋮) with effect charts, ANOVA/variation breakdown, high-resolution chart downloads, and full JSON export.' },
+                { name: 'Edit / Delete', description: 'Update the factorial design configuration or remove it from the row menu (⋮).' }
+              ],
+              tip: 'Use Factorial Designs after running your individual Benchmarks to statistically compare how much each factor contributes to response time variation.'
+            }}
+          >
             Factorial Designs ({total})
           </PageTitle>
 

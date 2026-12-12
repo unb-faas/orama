@@ -177,7 +177,20 @@ const Workers = (props) => {
     <Page title="Workers | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <PageTitle section="workers">
+          <PageTitle
+            section="workers"
+            info={{
+              title: 'Workers',
+              purpose:
+                'Workers are the distributed load-generator nodes (e.g., JMeter worker containers) responsible for executing benchmark requests against your deployed serverless functions and reporting performance metrics.',
+              operations: [
+                { name: 'Search', description: 'Filter workers by name or host.' },
+                { name: 'Status Check', description: 'Monitor whether each worker is active and reachable/healthy before running benchmarks.' },
+                { name: 'Activate / Deactivate / Delete', description: 'Manage worker availability or remove offline workers from the row menu (⋮).' }
+              ],
+              tip: 'At least one active and healthy Worker is required to start any Benchmark execution.'
+            }}
+          >
             Workers ({total})
           </PageTitle>
         </Stack>

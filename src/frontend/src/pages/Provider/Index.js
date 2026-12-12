@@ -171,7 +171,20 @@ const Providers = (props) => {
     <Page title="Providers | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <PageTitle section="providers">
+          <PageTitle
+            section="providers"
+            info={{
+              title: 'Providers',
+              purpose:
+                'Providers represent the cloud platforms (such as AWS, Google Cloud, Microsoft Azure, IBM Cloud, or Alibaba Cloud) where your serverless Use Cases are deployed and benchmarked, along with their pricing models for cost estimation.',
+              operations: [
+                { name: 'New Provider', description: 'Register a new cloud provider, set its acronym, active status, and configure its pricing model.' },
+                { name: 'Search', description: 'Filter providers by name.' },
+                { name: 'Edit / Delete', description: 'Use the row action menu (⋮) to update provider details and pricing or remove unused providers.' }
+              ],
+              tip: 'Start here: make sure the cloud providers you plan to test are active and have their credentials configured in the environment before provisioning Use Cases.'
+            }}
+          >
             Providers ({total})
           </PageTitle>
           <Button

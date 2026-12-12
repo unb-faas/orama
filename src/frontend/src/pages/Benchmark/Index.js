@@ -429,7 +429,23 @@ const Benchmarks = (props) => {
     <Page title="Benchmarks | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <PageTitle section="benchmarks">
+          <PageTitle
+            section="benchmarks"
+            info={{
+              title: 'Benchmarks',
+              purpose:
+                'Benchmarks define load-testing experiments against a Use Case, configuring concurrency levels, repetitions, warmup settings, and workload parameters to measure latency, throughput, failures, and cost.',
+              operations: [
+                { name: 'New Benchmark', description: 'Create a benchmark linked to a Use Case and configure concurrences, repetitions, warmup, and JSON parameters.' },
+                { name: 'Filter', description: 'Filter benchmarks by name, Provider, Use Case, or execution status (Idle, Ready, With Executions).' },
+                { name: 'Play / Stop', description: 'Start or abort a benchmark run from the row menu (⋮). Requires the Use Case to be Ready and at least one active Worker.' },
+                { name: 'Executions', description: 'Open the detailed executions page to view charts, statistics, and raw CSV/JSON results.' },
+                { name: 'Compare (2 items)', description: 'Select two benchmarks using the checkboxes and click Compare in the toolbar to compare latency, failures, and warmup charts side by side.' },
+                { name: 'Edit / Delete', description: 'Modify benchmark settings or remove a benchmark (executions must be removed first).' }
+              ],
+              tip: 'Make sure the target Use Case is provisioned (Ready) and at least one Worker is online before clicking Play.'
+            }}
+          >
             Benchmarks ({total})
           </PageTitle>
           <Button

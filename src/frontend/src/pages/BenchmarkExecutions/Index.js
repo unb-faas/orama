@@ -341,7 +341,20 @@ const BenchmarkExecutions = (props) => {
     <Page title="Benchmark Executions | Orama Framework">
       <Container maxWidth="xl">
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={3}>
-          <PageTitle section="benchmarks">
+          <PageTitle
+            section="benchmarks"
+            info={{
+              title: 'Benchmark Executions',
+              purpose:
+                'This page lists all recorded runs of a Benchmark, allowing you to inspect execution metadata, visualize statistical charts (mean, median, confidence intervals, standard deviation, failures, warmup), and download results.',
+              operations: [
+                { name: 'Analytics Charts', description: 'Expand Analytics Details on an execution card to explore interactive charts and toggle confidence intervals or standard deviation.' },
+                { name: 'Download CSV / Charts', description: 'Export raw execution metrics as CSV or download charts for reports.' },
+                { name: 'Delete Execution', description: 'Remove an individual execution record when it is no longer needed.' }
+              ],
+              tip: 'You can also compare executions from two different Benchmarks using the checkboxes and Compare button on the Benchmarks listing page.'
+            }}
+          >
             Benchmark Executions ({total})
           </PageTitle>
         </Stack>

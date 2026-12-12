@@ -34,7 +34,8 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
-  DialogActions
+  DialogActions,
+  Alert
 } from '@mui/material';
 // components
 import Page from '../../components/Page';
@@ -104,6 +105,11 @@ const UseCases = (props) => {
     title: '',
     message: ''
   });
+  const [clearModal, setClearModal] = useState({
+    open: false,
+    row: null
+  });
+  const [clearingProvision, setClearingProvision] = useState(false);
 
   
 
@@ -289,6 +295,34 @@ const UseCases = (props) => {
     })
   }
 
+  const handleClearProvision = (row) => {
+    setClearModal({ open: true, row });
+  };
+
+  const confirmClearProvision = async () => {
+    const row = clearModal.row;
+    if (!row) return;
+    setClearingProvision(true);
+    try {
+      const res = await api.get(`clear-provision/${row.id}/${row.acronym}`, 'orchestrator');
+      if (res) {
+        setStatuses((prev) => ({
+          ...prev,
+          [row.id]: { status: 0, status_desc: 'Not provisioned' }
+        }));
+        props.showMessageSuccess('Provision artifacts cleared');
+        setClearModal({ open: false, row: null });
+        setControl((prev) => !prev);
+      } else {
+        props.showMessageError('Failed to clear provision artifacts');
+      }
+    } catch (error) {
+      props.showMessageError(`Clear provision error: ${error}`);
+    } finally {
+      setClearingProvision(false);
+    }
+  };
+
   const matchesStatusFilter = (row) => {
     if (!filterStatuses || filterStatuses.length === 0) return true;
     if (parseInt(row.provisionable, 10) !== 1) return false;
@@ -358,7 +392,23 @@ const UseCases = (props) => {
     <Page title="Use Cases | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <PageTitle section="usecases">
+          <PageTitle
+            section="usecases"
+            info={{
+              title: 'Use Cases',
+              purpose:
+                'Use Cases are the serverless applications and workloads (e.g., compute, storage, or database operations) deployed via Terraform blueprints to a cloud provider so they can be benchmarked.',
+              operations: [
+                { name: 'New Use Case', description: 'Create a new Use Case linked to a Provider, specifying its blueprint acronym, parameters (JSON), and endpoint URLs.' },
+                { name: 'Filter', description: 'Filter by name, Provider, or Infrastructure status (Provisioned, Running, Error, Unprovisioned).' },
+                { name: 'Provision / Unprovision', description: 'Deploy or destroy the cloud infrastructure automatically using Terraform (available in the row menu ⋮ or toolbar for selected items).' },
+                { name: 'View Log & Error Details', description: 'Click the terminal or warning icon next to the status chip to inspect live Terraform logs or error messages.' },
+                { name: 'Clear Provision', description: 'Reset local provisioning state and logs if needed (remember to check your cloud console for any leftover resources).' },
+                { name: 'Get Metrics / Edit / Delete', description: 'Open provider metrics links, edit configuration/parameters, or remove a Use Case from the row menu (⋮).' }
+              ],
+              tip: 'A provisionable Use Case must reach the "Provisioned" status with valid endpoint URLs before its Benchmarks can be executed.'
+            }}
+          >
             Use Cases ({effectiveTotal})
           </PageTitle>
 
@@ -553,23 +603,33 @@ const UseCases = (props) => {
                             )}
                           </TableCell>
                           <TableCell align="left">
-                              {(urls && Object.keys(urls).length > 0 && Object.keys(urls).map(provider =>(
-                                Object.keys(urls[provider]).map((verb,idx)=>(
-                                  (urls[provider][verb]!=="") && (
-                                    <Tooltip title={`${verb} url`}>
-                                      <Box m={2}>
-                                        <a href={urls[provider][verb]} target="_blank" rel="noreferrer">
-                                          <Chip label={verb} >
-                                            <Icon icon={linkIcon}/>
-                                          </Chip>
-                                        </a>
-                                      </Box>
-                                    </Tooltip>
+                            {urls && Object.keys(urls).length > 0 && (
+                              <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="nowrap">
+                                {Object.keys(urls).map((provider) =>
+                                  Object.keys(urls[provider]).map((verb) =>
+                                    urls[provider][verb] !== '' && (
+                                      <Tooltip key={`${provider}-${verb}`} title={`${verb} url`} arrow>
+                                        <Chip
+                                          size="small"
+                                          clickable
+                                          component="a"
+                                          href={urls[provider][verb]}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          variant="outlined"
+                                          color="primary"
+                                          icon={<Icon icon={linkIcon} width={14} height={14} />}
+                                          label={verb}
+                                        />
+                                      </Tooltip>
+                                    )
                                   )
-                              )))))}
+                                )}
+                              </Stack>
+                            )}
                           </TableCell>
                           <TableCell align="right">
-                            <UseCaseMoreMenu props={props} getData={getData} row={row} status={(statuses[id]) ? statuses[id] : null} handleProvision={handleProvision} handleUnprovision={handleUnprovision} />
+                            <UseCaseMoreMenu props={props} getData={getData} row={row} status={(statuses[id]) ? statuses[id] : null} handleProvision={handleProvision} handleUnprovision={handleUnprovision} handleClearProvision={handleClearProvision} />
                           </TableCell>
                         </TableRow>
                       );
@@ -658,6 +718,45 @@ const UseCases = (props) => {
             onClick={() => setErrorModal((prev) => ({ ...prev, open: false }))}
           >
             Close
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={clearModal.open}
+        onClose={() => !clearingProvision && setClearModal({ open: false, row: null })}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Clear Provision Artifacts</DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2}>
+            <Typography variant="body1">
+              Are you sure you want to clear the local provisioning artifacts for{' '}
+              <strong>{clearModal.row?.name}</strong>?
+            </Typography>
+            <Alert severity="warning">
+              This action only removes local provisioning state, logs, and endpoint URLs in Orama,
+              resetting the use case to an unprovisioned state. Cloud resources already created in
+              the provider may remain active and continue incurring costs. We strongly recommend
+              checking your cloud provider console and deleting any remaining resources directly.
+            </Alert>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            disabled={clearingProvision}
+            onClick={() => setClearModal({ open: false, row: null })}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="warning"
+            disabled={clearingProvision}
+            onClick={confirmClearProvision}
+          >
+            {clearingProvision ? 'Clearing...' : 'Clear Provision'}
           </Button>
         </DialogActions>
       </Dialog>

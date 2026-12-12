@@ -366,7 +366,23 @@ const CodePrediction = (props) => {
     <Page title="Code Prediction | Orama Framework">
       <Container maxWidth="xl">
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={4}>
-          <PageTitle section="codeprediction">Code Prediction</PageTitle>
+          <PageTitle
+            section="codeprediction"
+            info={{
+              title: 'Code Prediction',
+              purpose:
+                'Code Prediction analyzes your serverless function code using Halstead complexity metrics and machine learning models to estimate execution latency and cloud cost across active Providers before deploying.',
+              operations: [
+                { name: 'Function Source Code', description: 'Write or paste your function code in the editor (or use Clear to start fresh).' },
+                { name: 'Concurrency & Input Level', description: 'Adjust the simulated concurrency and input size/level to see how performance and cost scale.' },
+                { name: 'Run Prediction', description: 'Compute predicted execution time, confidence/comparison charts, and Halstead metrics for all active providers.' },
+                { name: 'Cost Estimation & Regions', description: 'Configure request volume, memory, and provider/region combinations to estimate and compare monthly serverless costs.' }
+              ],
+              tip: 'Providers shown in Code Prediction are loaded dynamically from your active Providers and their configured pricing models.'
+            }}
+          >
+            Code Prediction
+          </PageTitle>
           <Button
             variant="contained"
             startIcon={predicting ? <CircularProgress size={16} color="inherit" /> : <Icon icon={flashFill} />}
@@ -382,7 +398,7 @@ const CodePrediction = (props) => {
             <Card sx={{ height: '100%' }}>
               <CardContent>
                 <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.5}>
-                  <Typography variant="h6">Function Source Code (JavaScript)</Typography>
+                  <Typography variant="h6">Function Source Code</Typography>
                   <Button size="small" variant="outlined" onClick={() => setCode('')}>
                     Clear
                   </Button>
