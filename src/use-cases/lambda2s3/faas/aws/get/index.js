@@ -7,11 +7,11 @@
 *                        Framework
 */
 
-const AWS = require('aws-sdk');
+const { S3Client, ListObjectsV2Command, GetObjectCommand } = require('@aws-sdk/client-s3');
 const processResponse = require('./process-response');
 const MAIN_BUCKET = process.env.MAIN_BUCKET;
 const IS_CORS = true;
-const s3 = new AWS.S3();
+const s3 = new S3Client({});
 const FILE_TYPE = ".json"
 
 exports.handler = async event => {
@@ -42,17 +42,11 @@ exports.handler = async event => {
   }
 };
 
-function listFiles(bucket){
-  return new Promise((resolve, reject) => {
-    var params = { 
-      Bucket: bucket,
-      Delimiter: '',
-    }
-    s3.listObjects(params, function (err, data) {
-      if(err)throw err;
-      resolve(data);
-    });
-  })
+async function listFiles(bucket){
+  return s3.send(new ListObjectsV2Command({
+    Bucket: bucket,
+    Delimiter: ''
+  }));
 }
 
 function compactList(list){
@@ -64,12 +58,11 @@ function compactList(list){
 
 async function getObject (bucket, objectKey) {
   try {
-    const params = {
+    const data = await s3.send(new GetObjectCommand({
       Bucket: bucket,
-      Key: objectKey 
-    }
-    const data = await s3.getObject(params).promise();
-    return data.Body.toString('utf-8');
+      Key: objectKey
+    }));
+    return await data.Body.transformToString('utf-8');
   } catch (e) {
     throw new Error(`Could not retrieve file from S3: ${e.message}`)
   }

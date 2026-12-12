@@ -13,7 +13,7 @@ resource "aws_lambda_function" "post-faas" {
   s3_key        = "post.zip"
   role          = aws_iam_role.orama.arn
   handler       = "index.handler"
-  runtime       = "nodejs18.x"
+  runtime       = "nodejs24.x"
   memory_size   = var.memory
   environment {
     variables = {
@@ -100,5 +100,11 @@ resource "aws_api_gateway_deployment" "post-deploy" {
   ]
 
   rest_api_id = aws_api_gateway_rest_api.post-rest-api.id
-  stage_name  = "orama-post"
+
+}
+
+resource "aws_api_gateway_stage" "post-stage" {
+  deployment_id = aws_api_gateway_deployment.post-deploy.id
+  rest_api_id   = aws_api_gateway_rest_api.post-rest-api.id
+  stage_name    = "orama-post"
 }

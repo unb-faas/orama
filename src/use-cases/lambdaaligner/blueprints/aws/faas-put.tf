@@ -12,7 +12,7 @@ resource "aws_lambda_function" "put-faas" {
   s3_bucket     = aws_s3_bucket.bkt.id
   s3_key        = "put.zip"
   role          = aws_iam_role.orama.arn
-  runtime       = "python3.11"
+  runtime       = "python3.14"
   timeout       = 900
   handler       = "main.align"
   memory_size   = var.memory
@@ -96,5 +96,11 @@ resource "aws_api_gateway_deployment" "put-deploy" {
   ]
 
   rest_api_id = aws_api_gateway_rest_api.put-rest-api.id
-  stage_name  = "orama-put"
+
+}
+
+resource "aws_api_gateway_stage" "put-stage" {
+  deployment_id = aws_api_gateway_deployment.put-deploy.id
+  rest_api_id   = aws_api_gateway_rest_api.put-rest-api.id
+  stage_name    = "orama-put"
 }
