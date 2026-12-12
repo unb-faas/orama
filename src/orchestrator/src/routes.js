@@ -62,6 +62,19 @@ module.exports = (app) => {
         
     ) 
 
+  router
+    .route(`/clear-provision/:id/:usecase`)
+    .get(
+      app.controllers.ScriptsController.clearProvision
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Default']
+        #swagger.responses[200] = {description: "Successful"}
+        #swagger.responses[400] = {description: "Wrong request"}
+        #swagger.responses[500] = {description: "Server failure"}
+      */
+        
+    ) 
+
     router
     .route(`/getlog/:id/:usecase/:type`)
     .get(

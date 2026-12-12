@@ -147,10 +147,32 @@ module.exports = (app) => {
     }
   };
   
+  const clearProvision = async (req, res) => {
+    try {
+        const {id, usecase} = req.params
+        if (id && usecase){
+            await execShell.command(`${scriptsPath}/clearProvision.sh`,[id,usecase], false)
+            await apis.put(`usecase/${id}`,{
+                urls: {},
+                provision_started_at: null,
+                provision_finished_at: null,
+                unprovision_started_at: null,
+                unprovision_finished_at: null
+            },"backend")
+            return res.json({"info":"Provision cleared"})
+        } else {
+            return res.status(400).json({"info":"Missing parameters"})
+        }
+    } catch (error) {
+        return res.status(500).json(`error: ${error}`)
+    }
+  };
+  
   return {
     getStatus,
     getUrls,
     provision,
-    unprovision
+    unprovision,
+    clearProvision
   };
 };

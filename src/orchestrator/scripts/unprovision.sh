@@ -48,6 +48,7 @@ for PROVIDER in ${PROVIDERS};do
     export ${TF_VAR}
   done
   /usr/local/bin/terraform destroy ${VARS} -auto-approve 2>&1 | tee -a /logs/${ID}/${USECASE}/unprovision.log
+  rm -rf .terraform/providers
   DATE=$(date +%Y-%m-%d-%H-%M-%S)
   echo "Unprovision finished at ${DATE} on ${PROVIDER}"
   cd -
