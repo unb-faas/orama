@@ -53,7 +53,11 @@ module.exports = (app) => {
             return res.status(400).json({"info":"Missing parameters"})
         }
     } catch (error) {
-        return res.status(500).json({error:error})
+        if (res) {
+          return res.status(500).json({error:error})
+        }
+        console.error('getUrls error:', error)
+        return {}
     }
   };
 

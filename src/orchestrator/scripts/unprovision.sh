@@ -43,7 +43,7 @@ for PROVIDER in ${PROVIDERS};do
   mkdir -p /logs/${ID}/${USECASE}/
   DATE=$(date +%Y-%m-%d-%H-%M-%S)
   echo "Unprovision started at ${DATE} on ${PROVIDER}"
-  /usr/local/bin/terraform init
+  /usr/local/bin/terraform init -upgrade
   for TF_VAR in ${EXTRAVARS}; do
     export ${TF_VAR}
   done

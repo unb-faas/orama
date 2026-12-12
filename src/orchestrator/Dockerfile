@@ -3,7 +3,7 @@ LABEL application="Orama"
 LABEL maintainer="University of Brasilia"
 LABEL component="Orchestrator"
 WORKDIR "/orchestrator/src"
-ARG TERRAFORM_VERSION=1.3.7
+ARG TERRAFORM_VERSION=1.17.3
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl grep unzip zip rsync \
     && ARCH=$(dpkg --print-architecture) \

@@ -63,7 +63,7 @@ if [ -d "${PROVISION_FOLDER}/blueprints/" ]; then
     mkdir -p /logs/${ID}/${USECASE}/
     DATE=$(date +%Y-%m-%d-%H-%M-%S)
     echo "Provision started at ${DATE} on ${PROVIDER}"
-    /usr/local/bin/terraform init
+    /usr/local/bin/terraform init -upgrade
     echo ${EXTRAVARS}
     for TF_VAR in ${EXTRAVARS}; do
       export ${TF_VAR}

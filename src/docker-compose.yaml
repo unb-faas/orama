@@ -35,7 +35,7 @@ services:
       context: ./orchestrator
       dockerfile: Dockerfile
       args:
-        TERRAFORM_VERSION: ${TERRAFORM_VERSION:-1.3.7}
+        TERRAFORM_VERSION: ${TERRAFORM_VERSION:-1.17.3}
     image: oramaframework/orchestrator-${ENVIRONMENT}
     restart: always
     volumes:
