@@ -176,6 +176,98 @@ def predict_latency():
         app.logger.error(e)
         return jsonify({"error": str(e)}), 500
 
+
+PREDICTOR_OPENAPI = {
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Orama Predictor API",
+        "version": "1.0.0",
+        "description": "ML runtime prediction API for serverless functions using a pre-trained BLSTM model and Halstead complexity features."
+    },
+    "servers": [{"url": "/predictor", "description": "Nginx Gateway"}],
+    "components": {
+        "securitySchemes": {
+            "basicAuth": {"type": "http", "scheme": "basic"}
+        }
+    },
+    "security": [{"basicAuth": []}],
+    "paths": {
+        "/predict_duration": {
+            "post": {
+                "tags": ["Prediction"],
+                "summary": "Predict function execution duration (ms)",
+                "requestBody": {
+                    "required": True,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "concurrency", "provider", "input_level",
+                                    "total_operands", "distinct_operands",
+                                    "total_operators", "distinct_operators",
+                                    "time", "bugs", "effort", "volume",
+                                    "difficulty", "vocabulary", "length", "success"
+                                ],
+                                "properties": {
+                                    "concurrency": {"type": "integer", "example": 10},
+                                    "provider": {"type": "string", "enum": ["lambda", "gcf", "azf", "afc"], "example": "lambda"},
+                                    "input_level": {"type": "string", "enum": ["low", "medium", "high"], "example": "medium"},
+                                    "total_operands": {"type": "number", "example": 45},
+                                    "distinct_operands": {"type": "number", "example": 18},
+                                    "total_operators": {"type": "number", "example": 52},
+                                    "distinct_operators": {"type": "number", "example": 14},
+                                    "time": {"type": "number", "example": 112.5},
+                                    "bugs": {"type": "number", "example": 0.16},
+                                    "effort": {"type": "number", "example": 2025.0},
+                                    "volume": {"type": "number", "example": 485.0},
+                                    "difficulty": {"type": "number", "example": 20.2},
+                                    "vocabulary": {"type": "number", "example": 32},
+                                    "length": {"type": "number", "example": 250},
+                                    "success": {"type": "number", "example": 1}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {"description": "Predicted duration and concurrency"},
+                    "400": {"description": "Missing fields in input data"},
+                    "500": {"description": "Prediction error"}
+                }
+            }
+        }
+    }
+}
+
+
+@app.route('/openapi.json', methods=['GET'])
+def openapi_spec():
+    return jsonify(PREDICTOR_OPENAPI), 200
+
+
+@app.route('/api-doc', methods=['GET'])
+@app.route('/api-doc/', methods=['GET'])
+def swagger_ui():
+    html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Orama Predictor API — Swagger UI</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    const specUrl = window.location.pathname.replace(/\\/api-doc\\/?$/, '/openapi.json');
+    SwaggerUIBundle({ url: specUrl, dom_id: '#swagger-ui' });
+  </script>
+</body>
+</html>"""
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
 # Start the server
 if __name__ == '__main__':
     app.run(host='0.0.0.0', debug=True)

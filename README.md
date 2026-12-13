@@ -119,8 +119,8 @@ All APIs are exposed exclusively through the Nginx gateway (default `http://loca
  - **Backend API**: http://localhost:3000/backend/api/v1 (Swagger: http://localhost:3000/backend/api-doc)
  - **Orchestrator API**: http://localhost:3000/orchestrator/ (Swagger: http://localhost:3000/orchestrator/api-doc)
  - **Benchmarker API**: http://localhost:3000/benchmarker/ (Swagger: http://localhost:3000/benchmarker/api-doc)
- - **Halsteader API**: http://localhost:3000/halsteader/
- - **Predictor API**: http://localhost:3000/predictor/
+ - **Halsteader API**: http://localhost:3000/halsteader/ (Swagger: http://localhost:3000/halsteader/api-doc)
+ - **Predictor API**: http://localhost:3000/predictor/ (Swagger: http://localhost:3000/predictor/api-doc)
  
 ## Use cases
 
