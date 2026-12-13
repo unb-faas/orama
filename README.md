@@ -57,41 +57,43 @@ To provision and benchmark use cases, you need active accounts and API credentia
 - Enter `src` folder
 - Create a `.env` file and fill with (check `.env-example` file):
 
-  - (required) COMPOSE_PROJECT_NAME=dev
-  - (required) WORKER_NAME=`[a name for your worker, for example: default]`
-  - (required) ENVIRONMENT=`[your environment name, for example: dev]`
-  - (required) FRONTEND_PORT=3000 (HTTP entrypoint when `ENABLE_SSL=false`; redirects to HTTPS when `ENABLE_SSL=true`)
-  - (optional) ACME_PORT=80 (used by Let's Encrypt HTTP-01 challenge and automatic renewals when `ENABLE_SSL=true`)
-  - (optional) HTTPS_PORT=443 (HTTPS entrypoint when `ENABLE_SSL=true`)
-  - (required) BACKEND_PORT=3001
-  - (required) BENCHMARKER_PORT=3100
-  - (required) ORCHESTRATOR_PORT=3200
-  - (required) HALSTEADER_PORT=5001
-  - (required) PREDICTOR_PORT=5002
-  - (required) DATABASE_PORT=5432
-  - (required) KAFKA_BROKER_PORT=9092
-  - (required) KAFKA_CONTROLLER_PORT=9093
-  - (required) KAFKA_EXTERNAL_PORT=9094
-  - (optional) TERRAFORM_VERSION=1.17.3
-  - (optional) AUTH_USERS=`[comma-separated user:pass pairs, e.g. admin:orama,user2:secret]`
-  - (optional) ENABLE_SSL=`false` (set to `true` to enable automatic Let's Encrypt HTTPS and auto-renewal)
-  - (conditional) DOMAIN=`[required when ENABLE_SSL=true, external domain/URL pointing to this server]`
-  - (optional) SSL_EMAIL=`[email for Let's Encrypt notifications]`
-  - (optional) EXTERNAL_KAFKA_HOST=`[public/LAN IP or DNS, required only for remote benchmarker-worker instances]`
-  - (required) POSTGRES_DB=`[database]`
-  - (required) POSTGRES_USER=`[database user]`
-  - (required) POSTGRES_PASSWORD=`[database password]`
-  - (optional) AWS_ACCESS_KEY_ID=`[your AWS access key id]`
-  - (optional) AWS_SECRET_ACCESS_KEY=`[your AWS access key]`
-  - (optional) GCP_JSON_FILE=`[path to your GCP access json file]`
-  - (optional) GCP_PROJECT_ID=`[your GCP project_id]`
-  - (optional) AZURE_SUBSCRIPTION_ID=`[your Azure subscription_id]`
-  - (optional) AZURE_TENANT_ID=`[your Azure tenant_id]`
-  - (optional) AZURE_CLIENT_ID=`[your Azure client_id]`
-  - (optional) AZURE_CLIENT_SECRET=`[your Azure client_secret]`
-  - (optional) ALICLOUD_ACCESS_KEY=`[your Alibaba AccessKeyId]`
-  - (optional) ALICLOUD_SECRET_KEY=`[your Alibaba AccessKeySecret]`
-  - (optional) IBMCLOUD_API_KEY=`[your IBM Cloud API key]`
+  - **Required:**
+    - `COMPOSE_PROJECT_NAME=dev`
+    - `WORKER_NAME=[a name for your worker, for example: default]`
+    - `ENVIRONMENT=[your environment name, for example: dev]`
+    - `FRONTEND_PORT=3000` (HTTP entrypoint when `ENABLE_SSL=false`; redirects to HTTPS when `ENABLE_SSL=true`)
+    - `DATABASE_PORT=5432`
+    - `KAFKA_BROKER_PORT=9092`
+    - `KAFKA_CONTROLLER_PORT=9093`
+    - `KAFKA_EXTERNAL_PORT=9094`
+    - `POSTGRES_DB=[database]`
+    - `POSTGRES_USER=[database user]`
+    - `POSTGRES_PASSWORD=[database password]`
+  - **Conditional:**
+    - `DOMAIN=[required when ENABLE_SSL=true, external domain/URL pointing to this server]`
+    - `EXTERNAL_KAFKA_HOST=[required only for remote benchmarker-worker instances, public/LAN IP or DNS]`
+  - **Optional:**
+    - `TERRAFORM_VERSION=1.17.3`
+    - `AUTH_USERS=[comma-separated user:pass pairs, e.g. admin:orama,user2:secret]`
+    - `ENABLE_SSL=false` (set to `true` to enable automatic Let's Encrypt HTTPS and auto-renewal)
+    - `ACME_PORT=80` (used by Let's Encrypt HTTP-01 challenge and automatic renewals when `ENABLE_SSL=true`)
+    - `HTTPS_PORT=443` (HTTPS entrypoint when `ENABLE_SSL=true`)
+    - `SSL_EMAIL=[email for Let's Encrypt notifications]`
+    - `BACKEND_PORT=3001`
+    - `BENCHMARKER_PORT=3100`
+    - `ORCHESTRATOR_PORT=3200`
+    - `HALSTEADER_PORT=5001`
+    - `AWS_ACCESS_KEY_ID=[your AWS access key id]`
+    - `AWS_SECRET_ACCESS_KEY=[your AWS access key]`
+    - `GCP_JSON_FILE=[path to your GCP access json file, e.g. /gcp.json]`
+    - `GCP_PROJECT_ID=[your GCP project_id]`
+    - `AZURE_SUBSCRIPTION_ID=[your Azure subscription_id]`
+    - `AZURE_TENANT_ID=[your Azure tenant_id]`
+    - `AZURE_CLIENT_ID=[your Azure client_id]`
+    - `AZURE_CLIENT_SECRET=[your Azure client_secret]`
+    - `ALICLOUD_ACCESS_KEY=[your Alibaba AccessKeyId]`
+    - `ALICLOUD_SECRET_KEY=[your Alibaba AccessKeySecret]`
+    - `IBMCLOUD_API_KEY=[your IBM Cloud API key]`
 - Execute: `docker compose up -d`
 - Execute: `docker compose exec backend knex seed:run`
 - Open your Browser and type: `http://localhost:3000` (or `https://<DOMAIN>` when `ENABLE_SSL=true`; if `HTTPS_PORT` is customized, use `https://<DOMAIN>:<HTTPS_PORT>`)
@@ -119,7 +121,6 @@ All APIs are exposed exclusively through the Nginx gateway (default `http://loca
  - **Benchmarker API**: http://localhost:3000/benchmarker/ (Swagger: http://localhost:3000/benchmarker/api-doc)
  - **Halsteader API**: http://localhost:3000/halsteader/
  - **Predictor API**: http://localhost:3000/predictor/
- - **Predictor**: http://localhost:5002
  
 ## Use cases
 
@@ -202,6 +203,8 @@ To execute a training run, follow the steps below **after the framework is alrea
 
 
 ## Publications
+
+  - 2026 - Wiley/CCPE - [**From Source Code to Cost: A Multilingual, Cost-Aware Runtime Prediction Framework for Multi-Cloud FaaS**](https://onlinelibrary.wiley.com/doi/epdf/10.1002/cpe.70928)
 
   - 2026 - CLOSER - [**Orama++: Extending Serverless Benchmarking with Tiobe and Halstead Metrics for Improved Performance Prediction**](https://www.scitepress.org/PublicationsDetail.aspx?ID=S4BZqPND7z8=&t=1)
 
