@@ -194,6 +194,58 @@ exports.seed = async function (knex, Promise) {
             memory: 4
           }
         },
+        {
+          id: 494,
+          name: "ICE (512mb) with sequence aligner",
+          acronym: "icealigner",
+          active: 1,
+          id_provider: 4,
+          provisionable: 1,
+          parameters: {
+            region: "us-south",
+            cpu: "0.125",
+            memory: 0.5
+          }
+        },
+        {
+          id: 495,
+          name: "ICE (1024mb) with sequence aligner",
+          acronym: "icealigner",
+          active: 1,
+          id_provider: 4,
+          provisionable: 1,
+          parameters: {
+            region: "us-south",
+            cpu: "0.25",
+            memory: 1
+          }
+        },
+        {
+          id: 496,
+          name: "ICE (2048mb) with sequence aligner",
+          acronym: "icealigner",
+          active: 1,
+          id_provider: 4,
+          provisionable: 1,
+          parameters: {
+            region: "us-south",
+            cpu: "0.5",
+            memory: 2
+          }
+        },
+        {
+          id: 497,
+          name: "ICE (4096mb) with sequence aligner",
+          acronym: "icealigner",
+          active: 1,
+          id_provider: 4,
+          provisionable: 1,
+          parameters: {
+            region: "us-south",
+            cpu: "1",
+            memory: 4
+          }
+        },
        
       ]);
     });
