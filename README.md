@@ -44,11 +44,11 @@ To provision and benchmark use cases, you need active accounts and API credentia
 
 | Provider | Required `.env` / File Credentials | Step-by-Step Guide |
 | :--- | :--- | :--- |
-| **AWS** | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | **[AWS Credentials Guide (`docs/credentials/aws.md`)](docs/credentials/aws.md)** |
-| **Google Cloud (GCP)** | `GCP_JSON_FILE` (`src/gcp.json`), `GCP_PROJECT_ID` | **[GCP Credentials Guide (`docs/credentials/gcp.md`)](docs/credentials/gcp.md)** |
-| **Microsoft Azure** | `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | **[Azure Credentials Guide (`docs/credentials/azure.md`)](docs/credentials/azure.md)** |
-| **Alibaba Cloud** | `ALICLOUD_ACCESS_KEY`, `ALICLOUD_SECRET_KEY` | **[Alibaba Cloud Credentials Guide (`docs/credentials/alibaba.md`)](docs/credentials/alibaba.md)** |
-| **IBM Cloud** | `IBMCLOUD_API_KEY` | **[IBM Cloud Credentials Guide (`docs/credentials/ibm.md`)](docs/credentials/ibm.md)** |
+| **AWS** | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | **[AWS Credentials Guide](docs/providers/aws.md)** |
+| **Google Cloud (GCP)** | `GCP_JSON_FILE` (`src/gcp.json`), `GCP_PROJECT_ID` | **[GCP Credentials Guide](docs/providers/gcp.md)** |
+| **Microsoft Azure** | `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | **[Azure Credentials Guide](docs/providers/azure.md)** |
+| **Alibaba Cloud** | `ALICLOUD_ACCESS_KEY`, `ALICLOUD_SECRET_KEY` | **[Alibaba Cloud Credentials Guide](docs/providers/alibaba.md)** |
+| **IBM Cloud** | `IBMCLOUD_API_KEY` | **[IBM Cloud Credentials Guide](docs/providers/ibm.md)** |
 
 
 ## How to use
@@ -127,19 +127,19 @@ Orama includes four cross-cloud use-case families covering FaaS, managed NoSQL d
 
 ### 1. Calculators
 Stateless arithmetic FaaS functions (`a`, `b`, `operation`) deployed across AWS Lambda (`lambdacalc`), Google Cloud Functions Gen2 (`gcfcalc`), Azure Functions Flex Consumption (`azfcalc`), Alibaba Function Compute v3 (`afccalc`), and IBM Code Engine (`icecalc`).
-- Documentation & architecture diagrams: **[Calculator Use Cases (`docs/usecases/calculator.md`)](docs/usecases/calculator.md)**
+- Documentation & architecture diagrams: **[Calculator Use Cases](docs/usecases/calculator.md)**
 
 ### 2. API for Database (API to DBaaS)
 Three-function CRUD APIs (`POST`, `GET`, `DELETE`) backed by managed NoSQL databases across AWS DynamoDB (`lambda2dynamodb`), Google Cloud Firestore (`gcf2firestore`), Azure Cosmos DB (`azf2cosmosdb`), Alibaba TableStore (`afc2tablestore`), and IBM Cloudant (`ice2cloudant`).
-- Documentation & architecture diagrams: **[API to DBaaS Use Cases (`docs/usecases/dbaas.md`)](docs/usecases/dbaas.md)**
+- Documentation & architecture diagrams: **[API to DBaaS Use Cases](docs/usecases/dbaas.md)**
 
 ### 3. API for Object Storage
 Three-function CRUD APIs (`POST`, `GET`, `DELETE`) backed by cloud object storage buckets across AWS S3 (`lambda2s3`), Google Cloud Storage (`gcf2gcstorage`), Azure Blob Storage (`azf2blobstorage`), Alibaba OSS (`afc2oss`), and IBM Cloud Object Storage (`ice2cos`).
-- Documentation & architecture diagrams: **[API to Object Storage Use Cases (`docs/usecases/object-storage.md`)](docs/usecases/object-storage.md)**
+- Documentation & architecture diagrams: **[API to Object Storage Use Cases](docs/usecases/object-storage.md)**
 
 ### 4. Genetic Sequence Aligner
 Compute-intensive DNA sequence alignment using Hirschberg's algorithm (SARS-CoV-2 spike gene sequences), implemented across FaaS and IaaS flavors on AWS (`lambdaaligner`, `ec2aligner`), GCP (`gcfaligner`, `gcaligner`), Azure (`azfaligner`, `azurealigner`), Alibaba Cloud (`afcaligner`), and IBM Cloud (`icealigner`).
-- Documentation, parameters & provider comparison: **[Genetic Sequence Aligner Use Cases (`docs/usecases/genetic-aligner.md`)](docs/usecases/genetic-aligner.md)**
+- Documentation, parameters & provider comparison: **[Genetic Sequence Aligner Use Cases](docs/usecases/genetic-aligner.md)**
 
 ## Predictor
 
