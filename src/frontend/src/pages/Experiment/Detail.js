@@ -8,6 +8,8 @@ import stopCircleFill from '@iconify/icons-eva/stop-circle-fill';
 import editFill from '@iconify/icons-eva/edit-fill';
 import barChartFill from '@iconify/icons-eva/bar-chart-fill';
 import trash2Outline from '@iconify/icons-eva/trash-2-outline';
+import activityFill from '@iconify/icons-eva/activity-fill';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import {
   Alert,
   Box,
@@ -49,6 +51,8 @@ const ExperimentDetail = (props) => {
   const navigate = useNavigate();
   const [experiment, setExperiment] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [confirmDeleteRun, setConfirmDeleteRun] = useState({ open: false, runId: null });
+  const [deletingRun, setDeletingRun] = useState(false);
 
   const loadDetail = useCallback(async () => {
     try {
@@ -143,14 +147,22 @@ const ExperimentDetail = (props) => {
     }
   };
 
-  const handleDeleteRun = async (runId) => {
-    if (!window.confirm('Delete this experiment round record?')) return;
+  const handleDeleteRun = (runId) => {
+    setConfirmDeleteRun({ open: true, runId });
+  };
+
+  const confirmDeleteRound = async () => {
+    if (!confirmDeleteRun.runId) return;
+    setDeletingRun(true);
     try {
-      await api.remove(`experiment/run/${runId}`);
+      await api.remove(`experiment/run/${confirmDeleteRun.runId}`);
       props.showMessageSuccess('Round deleted.');
+      setConfirmDeleteRun({ open: false, runId: null });
       loadDetail();
     } catch (e) {
       props.showMessageError(`Failed to delete round: ${e}`);
+    } finally {
+      setDeletingRun(false);
     }
   };
 
@@ -225,6 +237,7 @@ const ExperimentDetail = (props) => {
             </Button>
             <Button
               variant="contained"
+              color="success"
               onClick={handlePlayAll}
               startIcon={<Icon icon={playCircleFill} />}
             >
@@ -301,6 +314,7 @@ const ExperimentDetail = (props) => {
                               <Button
                                 size="small"
                                 variant="outlined"
+                                color="success"
                                 onClick={() => handlePlayItem(item)}
                                 startIcon={<Icon icon={playCircleFill} />}
                               >
@@ -373,6 +387,7 @@ const ExperimentDetail = (props) => {
                             <Button
                               size="small"
                               variant="contained"
+                              color="secondary"
                               onClick={() => openComparisonForRound(run)}
                               startIcon={<Icon icon={barChartFill} />}
                             >
@@ -427,8 +442,10 @@ const ExperimentDetail = (props) => {
                                     {ri.id_benchmark_execution ? (
                                       <Button
                                         size="small"
+                                        color="info"
                                         component={RouterLink}
                                         to={`/dashboard/benchmarks/executions/${ri.id_benchmark}`}
+                                        startIcon={<Icon icon={activityFill} />}
                                       >
                                         Exec #{ri.id_benchmark_execution}
                                       </Button>
@@ -455,6 +472,16 @@ const ExperimentDetail = (props) => {
           </Card>
         </Stack>
       </Container>
+      <ConfirmDialog
+        open={confirmDeleteRun.open}
+        title="Delete Experiment Round"
+        description={`Are you sure you want to delete Round record #${confirmDeleteRun.runId || ''}?`}
+        confirmLabel="Delete"
+        color="error"
+        loading={deletingRun}
+        onClose={() => setConfirmDeleteRun({ open: false, runId: null })}
+        onConfirm={confirmDeleteRound}
+      />
     </Page>
   );
 };

@@ -6,6 +6,8 @@ import trash2Outline from '@iconify/icons-eva/trash-2-outline';
 import arrowUpwardFill from '@iconify/icons-eva/arrow-upward-fill';
 import arrowDownwardFill from '@iconify/icons-eva/arrow-downward-fill';
 import arrowBackOutline from '@iconify/icons-eva/arrow-back-outline';
+import closeOutline from '@iconify/icons-eva/close-outline';
+import checkmarkFill from '@iconify/icons-eva/checkmark-fill';
 import {
   Accordion,
   AccordionDetails,
@@ -766,10 +768,21 @@ const ExperimentForm = (props) => {
             </Card>
 
             <Box display="flex" justifyContent="flex-end" gap={2}>
-              <Button variant="outlined" component={RouterLink} to="/dashboard/experiments">
+              <Button
+                variant="outlined"
+                color="inherit"
+                component={RouterLink}
+                to="/dashboard/experiments"
+                startIcon={<Icon icon={closeOutline} />}
+              >
                 Cancel
               </Button>
-              <Button type="submit" variant="contained" disabled={saving}>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={saving}
+                startIcon={<Icon icon={checkmarkFill} />}
+              >
                 {saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Create Experiment'}
               </Button>
             </Box>

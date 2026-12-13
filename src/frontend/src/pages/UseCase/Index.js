@@ -7,12 +7,18 @@ import checkCircleFilled from '@iconify/icons-ant-design/check-circle-filled';
 import outlineCancel from '@iconify/icons-ic/outline-cancel';
 import alertTriangleOutline from '@iconify/icons-eva/alert-triangle-outline';
 import outlineTerminal from '@iconify/icons-ic/outline-terminal';
+import cloudUploadOutline from '@iconify/icons-eva/cloud-upload-outline';
+import cloudDownloadOutline from '@iconify/icons-eva/cloud-download-outline';
+import editFill from '@iconify/icons-eva/edit-fill';
+import refreshOutline from '@iconify/icons-eva/refresh-outline';
+import closeOutline from '@iconify/icons-eva/close-outline';
 import { Link as RouterLink } from 'react-router-dom';
 import Modal from '@mui/material/Modal';
 
 // material
 import {
   Card,
+  CardContent,
   Table,
   Stack,
   Box,
@@ -42,6 +48,8 @@ import Page from '../../components/Page';
 import PageTitle from '../../components/PageTitle';
 import Scrollbar from '../../components/Scrollbar';
 import SearchNotFound from '../../components/SearchNotFound';
+import ViewModeToggle, { useViewMode } from '../../components/ViewModeToggle';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { UseCaseListHead, UseCaseListToolbar, UseCaseMoreMenu } from '../../components/_dashboard/usecase';
 import {api} from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
@@ -110,6 +118,7 @@ const UseCases = (props) => {
     row: null
   });
   const [clearingProvision, setClearingProvision] = useState(false);
+  const [viewMode, handleViewModeChange] = useViewMode('orama-view-usecases', 'cards');
 
   
 
@@ -435,14 +444,17 @@ const UseCases = (props) => {
             Use Cases ({effectiveTotal})
           </PageTitle>
 
-          <Button
-            variant="contained"
-            component={RouterLink}
-            to="create"
-            startIcon={<Icon icon={plusFill} />}
-          >
-            New Use Case
-          </Button>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <ViewModeToggle value={viewMode} onChange={handleViewModeChange} />
+            <Button
+              variant="contained"
+              component={RouterLink}
+              to="create"
+              startIcon={<Icon icon={plusFill} />}
+            >
+              New Use Case
+            </Button>
+          </Stack>
         </Stack>
 
         <Card>
@@ -461,6 +473,7 @@ const UseCases = (props) => {
             selected={selected}
             setSelected={setSelected}
           />
+          {viewMode === 'table' ? (
           <Scrollbar>
             <TableContainer sx={{ minWidth: 800 }}>
               <Table>
@@ -652,7 +665,39 @@ const UseCases = (props) => {
                             )}
                           </TableCell>
                           <TableCell align="right">
-                            <UseCaseMoreMenu props={props} getData={getData} row={row} status={(statuses[id]) ? statuses[id] : null} handleProvision={handleProvision} handleUnprovision={handleUnprovision} handleClearProvision={handleClearProvision} />
+                            <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center">
+                              {Boolean(provisionable) && (() => {
+                                const code = statuses[id]?.status;
+                                const isProvisioned = code === 2;
+                                const isBusy = code === 1 || code === 3;
+                                return isProvisioned ? (
+                                  <Tooltip title="Unprovision">
+                                    <IconButton size="small" color="warning" onClick={() => handleUnprovision(id)}>
+                                      <Icon icon={cloudDownloadOutline} width={20} height={20} />
+                                    </IconButton>
+                                  </Tooltip>
+                                ) : (
+                                  <Tooltip title="Provision">
+                                    <span>
+                                      <IconButton size="small" color="success" disabled={isBusy} onClick={() => handleProvision(id)}>
+                                        <Icon icon={cloudUploadOutline} width={20} height={20} />
+                                      </IconButton>
+                                    </span>
+                                  </Tooltip>
+                                );
+                              })()}
+                              <Tooltip title="Edit Use Case">
+                                <IconButton
+                                  size="small"
+                                  color="primary"
+                                  component={RouterLink}
+                                  to={`/dashboard/usecases/${id}`}
+                                >
+                                  <Icon icon={editFill} width={20} height={20} />
+                                </IconButton>
+                              </Tooltip>
+                              <UseCaseMoreMenu props={props} getData={getData} row={row} status={(statuses[id]) ? statuses[id] : null} handleProvision={handleProvision} handleUnprovision={handleUnprovision} handleClearProvision={handleClearProvision} />
+                            </Stack>
                           </TableCell>
                         </TableRow>
                       );
@@ -682,6 +727,141 @@ const UseCases = (props) => {
               </Table>
             </TableContainer>
           </Scrollbar>
+          ) : (
+            <Box sx={{ p: 2.5 }}>
+              {visibleRows.length === 0 ? (
+                <SearchNotFound
+                  searchQuery={filterName || ''}
+                  hasFilters={Boolean(
+                    (filterName && filterName.trim()) ||
+                      filterProvider.length > 0 ||
+                      filterStatuses.length > 0
+                  )}
+                />
+              ) : (
+                <>
+                  <Stack direction="row" alignItems="center" spacing={1} mb={1.5}>
+                    <Checkbox
+                      size="small"
+                      indeterminate={selected.length > 0 && selected.length < visibleRows.length}
+                      checked={visibleRows.length > 0 && selected.length === visibleRows.length}
+                      onChange={handleSelectAllClick}
+                    />
+                    <Typography variant="body2" color="text.secondary">
+                      Select all visible ({visibleRows.length})
+                    </Typography>
+                  </Stack>
+                  <Grid container spacing={2.5}>
+                    {visibleRows.map((row) => {
+                      const { id, name, active, acronym, urls, provisionable, provider_acronym } = row;
+                      const st = statuses[id];
+                      const code = st?.status;
+                      const isBusy = code === 1 || code === 3;
+                      const isProvisioned = code === 2;
+                      const isError = code === 5 || code === 6;
+                      const statusColor = isProvisioned ? 'success' : isBusy ? 'info' : isError ? 'error' : 'default';
+                      const statusLabel = !provisionable ? 'Non-provisionable' : (st?.status_desc || 'Unprovisioned');
+                      const isItemSelected = selected.indexOf(id) !== -1;
+
+                      return (
+                        <Grid item xs={12} md={6} key={id}>
+                          <Card
+                            variant="outlined"
+                            sx={{
+                              height: '100%',
+                              borderTop: 3,
+                              borderTopColor: `${statusColor === 'default' ? 'grey.400' : `${statusColor}.main`}`,
+                              borderColor: isItemSelected ? 'primary.main' : undefined,
+                              boxShadow: isItemSelected ? 2 : 0
+                            }}
+                          >
+                          <CardContent>
+                            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={1.5}>
+                              <Stack direction="row" spacing={1} alignItems="center">
+                                <Checkbox size="small" checked={isItemSelected} onChange={(e) => handleClick(e, id)} />
+                                <Box>
+                                  <Typography variant="subtitle1">{name}</Typography>
+                                  <Stack direction="row" spacing={0.75} mt={0.5}>
+                                    <Chip size="small" variant="outlined" label={(provider_acronym || '').toUpperCase()} />
+                                    <Chip size="small" variant="outlined" label={acronym} />
+                                    <Chip size="small" color={active ? 'primary' : 'default'} variant="outlined" label={active ? 'Active' : 'Inactive'} />
+                                  </Stack>
+                                </Box>
+                              </Stack>
+                              <Chip size="small" color={statusColor} label={statusLabel} />
+                            </Stack>
+
+                            {urls && Object.keys(urls).length > 0 && (
+                              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>
+                                {Object.keys(urls).map((provider) =>
+                                  Object.keys(urls[provider]).map((verb) =>
+                                    urls[provider][verb] !== '' && (
+                                      <Chip
+                                        key={`${provider}-${verb}`}
+                                        size="small"
+                                        clickable
+                                        component="a"
+                                        href={urls[provider][verb]}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        variant="outlined"
+                                        color="primary"
+                                        icon={<Icon icon={linkIcon} width={14} height={14} />}
+                                        label={verb}
+                                      />
+                                    )
+                                  )
+                                )}
+                              </Box>
+                            )}
+
+                            <Stack direction="row" spacing={1} justifyContent="flex-end" alignItems="center" flexWrap="wrap">
+                              {Boolean(provisionable) && (
+                                isProvisioned ? (
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color="warning"
+                                    startIcon={<Icon icon={cloudDownloadOutline} />}
+                                    onClick={() => handleUnprovision(id)}
+                                  >
+                                    Unprovision
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    size="small"
+                                    variant="contained"
+                                    color="success"
+                                    disabled={isBusy}
+                                    startIcon={<Icon icon={cloudUploadOutline} />}
+                                    onClick={() => handleProvision(id)}
+                                  >
+                                    Provision
+                                  </Button>
+                                )
+                              )}
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                color="primary"
+                                component={RouterLink}
+                                to={`/dashboard/usecases/${id}`}
+                                startIcon={<Icon icon={editFill} />}
+                              >
+                                Edit
+                              </Button>
+                              <UseCaseMoreMenu props={props} getData={getData} row={row} status={st || null} handleProvision={handleProvision} handleUnprovision={handleUnprovision} handleClearProvision={handleClearProvision} />
+                            </Stack>
+                          </CardContent>
+                        </Card>
+                      </Grid>
+                    );
+                  })}
+                  </Grid>
+                </>
+              )}
+            </Box>
+          )}
 
           <TablePagination
             rowsPerPageOptions={[5, 10, 25]}
@@ -738,6 +918,7 @@ const UseCases = (props) => {
         <DialogActions>
           <Button
             variant="contained"
+            startIcon={<Icon icon={closeOutline} />}
             onClick={() => setErrorModal((prev) => ({ ...prev, open: false }))}
           >
             Close
@@ -745,44 +926,23 @@ const UseCases = (props) => {
         </DialogActions>
       </Dialog>
 
-      <Dialog
+      <ConfirmDialog
         open={clearModal.open}
-        onClose={() => !clearingProvision && setClearModal({ open: false, row: null })}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>Clear Provision Artifacts</DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={2}>
-            <Typography variant="body1">
-              Are you sure you want to clear the local provisioning artifacts for{' '}
-              <strong>{clearModal.row?.name}</strong>?
-            </Typography>
-            <Alert severity="warning">
-              This action only removes local provisioning state, logs, and endpoint URLs in Orama,
-              resetting the use case to an unprovisioned state. Cloud resources already created in
-              the provider may remain active and continue incurring costs. We strongly recommend
-              checking your cloud provider console and deleting any remaining resources directly.
-            </Alert>
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            disabled={clearingProvision}
-            onClick={() => setClearModal({ open: false, row: null })}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            color="warning"
-            disabled={clearingProvision}
-            onClick={confirmClearProvision}
-          >
-            {clearingProvision ? 'Clearing...' : 'Clear Provision'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        title="Clear Provision Artifacts"
+        description={
+          <>
+            Are you sure you want to clear the local provisioning artifacts for{' '}
+            <strong>{clearModal.row?.name}</strong>?
+          </>
+        }
+        warningText="This action only removes local provisioning state, logs, and endpoint URLs in Orama, resetting the use case to an unprovisioned state. Cloud resources already created in the provider may remain active and continue incurring costs. We strongly recommend checking your cloud provider console and deleting any remaining resources directly."
+        confirmLabel="Clear Provision"
+        color="warning"
+        confirmIcon={refreshOutline}
+        loading={clearingProvision}
+        onClose={() => setClearModal({ open: false, row: null })}
+        onConfirm={confirmClearProvision}
+      />
 
     </Page>
   );

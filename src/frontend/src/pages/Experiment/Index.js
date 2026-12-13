@@ -8,14 +8,22 @@ import trash2Outline from '@iconify/icons-eva/trash-2-outline';
 import eyeFill from '@iconify/icons-eva/eye-fill';
 import barChartFill from '@iconify/icons-eva/bar-chart-fill';
 import searchFill from '@iconify/icons-eva/search-fill';
+import moreVerticalFill from '@iconify/icons-eva/more-vertical-fill';
+import arrowForwardOutline from '@iconify/icons-eva/arrow-forward-outline';
 import {
   Box,
   Button,
   Card,
+  CardContent,
   Chip,
   Container,
+  Grid,
   IconButton,
   InputAdornment,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
   OutlinedInput,
   Stack,
   Table,
@@ -30,6 +38,8 @@ import {
 } from '@mui/material';
 import Page from '../../components/Page';
 import PageTitle from '../../components/PageTitle';
+import ViewModeToggle, { useViewMode } from '../../components/ViewModeToggle';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { api } from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
 
@@ -48,6 +58,10 @@ const Experiments = (props) => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [filterName, setFilterName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [viewMode, handleViewModeChange] = useViewMode('orama-view-experiments', 'cards');
+  const [menuAnchor, setMenuAnchor] = useState({ el: null, exp: null });
+  const [confirmDelete, setConfirmDelete] = useState({ open: false, exp: null });
+  const [deleting, setDeleting] = useState(false);
 
   const loadExperiments = useCallback(async () => {
     setLoading(true);
@@ -119,14 +133,24 @@ const Experiments = (props) => {
     }
   };
 
-  const handleDelete = async (exp) => {
-    if (!window.confirm(`Delete experiment "${exp.name}" and all its rounds?`)) return;
+  const handleDelete = (exp) => {
+    setMenuAnchor({ el: null, exp: null });
+    setConfirmDelete({ open: true, exp });
+  };
+
+  const confirmDeleteExperiment = async () => {
+    const exp = confirmDelete.exp;
+    if (!exp) return;
+    setDeleting(true);
     try {
       await api.remove(`experiment/${exp.id}`);
       props.showMessageSuccess('Experiment deleted.');
+      setConfirmDelete({ open: false, exp: null });
       loadExperiments();
     } catch (e) {
       props.showMessageError(`Failed to delete experiment: ${e}`);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -182,14 +206,17 @@ const Experiments = (props) => {
             Experiments
           </PageTitle>
 
-          <Button
-            variant="contained"
-            component={RouterLink}
-            to="/dashboard/experiments/create"
-            startIcon={<Icon icon={plusFill} />}
-          >
-            New Experiment
-          </Button>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <ViewModeToggle value={viewMode} onChange={handleViewModeChange} />
+            <Button
+              variant="contained"
+              component={RouterLink}
+              to="/dashboard/experiments/create"
+              startIcon={<Icon icon={plusFill} />}
+            >
+              New Experiment
+            </Button>
+          </Stack>
         </Stack>
 
         <Card>
@@ -211,130 +238,269 @@ const Experiments = (props) => {
             />
           </Box>
 
-          <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Id</TableCell>
-                  <TableCell>Name</TableCell>
-                  <TableCell>Benchmarks</TableCell>
-                  <TableCell>Reprovision</TableCell>
-                  <TableCell>Rounds</TableCell>
-                  <TableCell>Latest Status</TableCell>
-                  <TableCell align="right">Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {experiments.length === 0 && !loading ? (
+          {viewMode === 'table' ? (
+            <TableContainer>
+              <Table>
+                <TableHead>
                   <TableRow>
-                    <TableCell colSpan={7} align="center" sx={{ py: 5 }}>
-                      <Typography variant="body2" color="text.secondary">
-                        {filterName
-                          ? 'No experiments match the current filter.'
-                          : 'No experiments found. Create one to get started.'}
-                      </Typography>
-                    </TableCell>
+                    <TableCell>Id</TableCell>
+                    <TableCell>Name</TableCell>
+                    <TableCell>Benchmarks</TableCell>
+                    <TableCell>Reprovision</TableCell>
+                    <TableCell>Rounds</TableCell>
+                    <TableCell>Latest Status</TableCell>
+                    <TableCell align="right">Actions</TableCell>
                   </TableRow>
-                ) : (
-                  experiments.map((exp) => {
-                    const latest = exp.latest_run;
-                    const providers = Array.from(
-                      new Set((exp.items || []).map((i) => i.provider_acronym))
-                    );
-                    return (
-                      <TableRow key={exp.id} hover>
-                        <TableCell>{exp.id}</TableCell>
-                        <TableCell>
-                          <Typography
-                            variant="subtitle2"
-                            component={RouterLink}
-                            to={`/dashboard/experiments/${exp.id}/view`}
-                            sx={{ textDecoration: 'none', color: 'text.primary', '&:hover': { color: 'primary.main' } }}
-                          >
-                            {exp.name}
-                          </Typography>
-                          {exp.description && (
-                            <Typography variant="caption" color="text.secondary" display="block" noWrap sx={{ maxWidth: 380 }}>
-                              {exp.description}
+                </TableHead>
+                <TableBody>
+                  {experiments.length === 0 && !loading ? (
+                    <TableRow>
+                      <TableCell colSpan={7} align="center" sx={{ py: 5 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          {filterName
+                            ? 'No experiments match the current filter.'
+                            : 'No experiments found. Create one to get started.'}
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    experiments.map((exp) => {
+                      const latest = exp.latest_run;
+                      const providers = Array.from(
+                        new Set((exp.items || []).map((i) => i.provider_acronym))
+                      );
+                      return (
+                        <TableRow key={exp.id} hover>
+                          <TableCell>{exp.id}</TableCell>
+                          <TableCell>
+                            <Typography
+                              variant="subtitle2"
+                              component={RouterLink}
+                              to={`/dashboard/experiments/${exp.id}/view`}
+                              sx={{ textDecoration: 'none', color: 'text.primary', '&:hover': { color: 'primary.main' } }}
+                            >
+                              {exp.name}
                             </Typography>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Stack direction="row" spacing={0.5} flexWrap="wrap" alignItems="center">
-                            <Chip size="small" label={`${exp.benchmark_count || 0} items`} />
-                            {providers.map((p) => (
-                              <Chip key={p} size="small" variant="outlined" label={p.toUpperCase()} />
-                            ))}
-                          </Stack>
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            size="small"
-                            color={Number(exp.reprovision_between_repetitions) === 1 ? 'warning' : 'default'}
-                            label={Number(exp.reprovision_between_repetitions) === 1 ? 'Yes' : 'No'}
-                          />
-                        </TableCell>
-                        <TableCell>{exp.rounds_count || 0}</TableCell>
-                        <TableCell>
-                          {latest ? (
-                            <Stack spacing={0.5}>
-                              <Chip
-                                size="small"
-                                color={STATUS_COLOR[latest.status] || 'default'}
-                                label={`Round #${latest.round_number}: ${latest.status}`}
-                              />
-                              {latest.status === 'running' && latest.current_step && (
-                                <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: 260 }}>
-                                  {latest.current_step}
-                                </Typography>
-                              )}
+                            {exp.description && (
+                              <Typography variant="caption" color="text.secondary" display="block" noWrap sx={{ maxWidth: 380 }}>
+                                {exp.description}
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Typography
+                              variant="caption"
+                              sx={{ fontWeight: 700, color: 'primary.main', display: 'block', mb: 0.75 }}
+                            >
+                              {exp.benchmark_count || 0} {Number(exp.benchmark_count) === 1 ? 'benchmark' : 'benchmarks'}
+                            </Typography>
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                              {providers.map((p) => (
+                                <Chip key={p} size="small" variant="outlined" label={p.toUpperCase()} />
+                              ))}
+                            </Box>
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              size="small"
+                              color={Number(exp.reprovision_between_repetitions) === 1 ? 'warning' : 'default'}
+                              label={Number(exp.reprovision_between_repetitions) === 1 ? 'Yes' : 'No'}
+                            />
+                          </TableCell>
+                          <TableCell>{exp.rounds_count || 0}</TableCell>
+                          <TableCell>
+                            {latest ? (
+                              <Stack spacing={0.5}>
+                                <Chip
+                                  size="small"
+                                  color={STATUS_COLOR[latest.status] || 'default'}
+                                  label={`Round #${latest.round_number}: ${latest.status}`}
+                                />
+                                {latest.status === 'running' && latest.current_step && (
+                                  <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: 260 }}>
+                                    {latest.current_step}
+                                  </Typography>
+                                )}
+                              </Stack>
+                            ) : (
+                              <Chip size="small" variant="outlined" label="Never run" />
+                            )}
+                          </TableCell>
+                          <TableCell align="right">
+                            <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center">
+                              <Tooltip title="Run Entire Experiment">
+                                <IconButton size="small" color="success" onClick={() => handlePlayAll(exp)}>
+                                  <Icon icon={playCircleFill} width={20} height={20} />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="View Rounds & Individual Runs">
+                                <IconButton
+                                  size="small"
+                                  color="info"
+                                  component={RouterLink}
+                                  to={`/dashboard/experiments/${exp.id}/view`}
+                                >
+                                  <Icon icon={eyeFill} width={20} height={20} />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Compare Benchmarks">
+                                <IconButton size="small" color="secondary" onClick={() => handleCompare(exp)}>
+                                  <Icon icon={barChartFill} width={20} height={20} />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="More options">
+                                <IconButton
+                                  size="small"
+                                  onClick={(e) => setMenuAnchor({ el: e.currentTarget, exp })}
+                                >
+                                  <Icon icon={moreVerticalFill} width={20} height={20} />
+                                </IconButton>
+                              </Tooltip>
                             </Stack>
-                          ) : (
-                            <Chip size="small" variant="outlined" label="Never run" />
-                          )}
-                        </TableCell>
-                        <TableCell align="right">
-                          <Stack direction="row" spacing={0.5} justifyContent="flex-end">
-                            <Tooltip title="Run Entire Experiment">
-                              <IconButton color="primary" onClick={() => handlePlayAll(exp)}>
-                                <Icon icon={playCircleFill} width={20} height={20} />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="View Rounds & Individual Runs">
-                              <IconButton
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : (
+            <Box sx={{ p: 2.5 }}>
+              {experiments.length === 0 && !loading ? (
+                <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 4 }}>
+                  {filterName
+                    ? 'No experiments match the current filter.'
+                    : 'No experiments found. Create one to get started.'}
+                </Typography>
+              ) : (
+                <Grid container spacing={2.5}>
+                  {experiments.map((exp) => {
+                    const latest = exp.latest_run;
+                    const orderedItems = exp.items || [];
+                    return (
+                      <Grid item xs={12} md={6} key={exp.id}>
+                        <Card variant="outlined" sx={{ height: '100%' }}>
+                          <CardContent>
+                            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1} mb={1}>
+                              <Typography
+                                variant="h6"
                                 component={RouterLink}
                                 to={`/dashboard/experiments/${exp.id}/view`}
+                                sx={{ textDecoration: 'none', color: 'text.primary', '&:hover': { color: 'primary.main' } }}
                               >
-                                <Icon icon={eyeFill} width={20} height={20} />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Compare Benchmarks">
-                              <IconButton onClick={() => handleCompare(exp)}>
-                                <Icon icon={barChartFill} width={20} height={20} />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Edit Experiment">
-                              <IconButton
+                                {exp.name}
+                              </Typography>
+                              <Chip
+                                size="small"
+                                color={Number(exp.reprovision_between_repetitions) === 1 ? 'warning' : 'default'}
+                                label={
+                                  Number(exp.reprovision_between_repetitions) === 1
+                                    ? 'Reprovision'
+                                    : 'Single provision'
+                                }
+                              />
+                            </Stack>
+                            {exp.description && (
+                              <Typography variant="body2" color="text.secondary" mb={2}>
+                                {exp.description}
+                              </Typography>
+                            )}
+                            <Box sx={{ p: 1.5, borderRadius: 1, bgcolor: 'background.neutral', mb: 2 }}>
+                              <Typography variant="caption" color="text.secondary" display="block" mb={1}>
+                                Sequential Pipeline ({exp.benchmark_count || 0} benchmarks)
+                              </Typography>
+                              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
+                                {orderedItems.map((it, idx) => (
+                                  <Stack key={it.id || idx} direction="row" alignItems="center" spacing={0.5}>
+                                    <Chip
+                                      size="small"
+                                      variant="outlined"
+                                      color="primary"
+                                      label={`${idx + 1}. ${(it.provider_acronym || '').toUpperCase()}`}
+                                    />
+                                    {idx < orderedItems.length - 1 && (
+                                      <Icon icon={arrowForwardOutline} width={14} height={14} />
+                                    )}
+                                  </Stack>
+                                ))}
+                              </Box>
+                            </Box>
+                            <Stack direction="row" spacing={1} alignItems="center" mb={2} flexWrap="wrap">
+                              <Chip size="small" variant="outlined" label={`${exp.rounds_count || 0} rounds`} />
+                              {latest ? (
+                                <Chip
+                                  size="small"
+                                  color={STATUS_COLOR[latest.status] || 'default'}
+                                  label={`Round #${latest.round_number}: ${latest.status}`}
+                                />
+                              ) : (
+                                <Chip size="small" variant="outlined" label="Never run" />
+                              )}
+                            </Stack>
+                            {latest?.status === 'running' && latest?.current_step && (
+                              <Typography variant="caption" color="info.main" display="block" mb={1.5}>
+                                {latest.current_step}
+                              </Typography>
+                            )}
+                            <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap">
+                              <Button
+                                size="small"
+                                variant="contained"
+                                color="success"
+                                startIcon={<Icon icon={playCircleFill} />}
+                                onClick={() => handlePlayAll(exp)}
+                              >
+                                Run All
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                color="info"
+                                component={RouterLink}
+                                to={`/dashboard/experiments/${exp.id}/view`}
+                                startIcon={<Icon icon={eyeFill} />}
+                              >
+                                Rounds
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                color="secondary"
+                                startIcon={<Icon icon={barChartFill} />}
+                                onClick={() => handleCompare(exp)}
+                              >
+                                Compare
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                color="primary"
                                 component={RouterLink}
                                 to={`/dashboard/experiments/${exp.id}`}
+                                startIcon={<Icon icon={editFill} />}
                               >
-                                <Icon icon={editFill} width={20} height={20} />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Delete Experiment">
-                              <IconButton color="error" onClick={() => handleDelete(exp)}>
-                                <Icon icon={trash2Outline} width={20} height={20} />
-                              </IconButton>
-                            </Tooltip>
-                          </Stack>
-                        </TableCell>
-                      </TableRow>
+                                Edit
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                color="error"
+                                startIcon={<Icon icon={trash2Outline} />}
+                                onClick={() => handleDelete(exp)}
+                              >
+                                Delete
+                              </Button>
+                            </Stack>
+                          </CardContent>
+                        </Card>
+                      </Grid>
                     );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                  })}
+                </Grid>
+              )}
+            </Box>
+          )}
 
           <TablePagination
             rowsPerPageOptions={[5, 10, 25]}
@@ -350,6 +516,43 @@ const Experiments = (props) => {
           />
         </Card>
       </Container>
+
+      <Menu
+        anchorEl={menuAnchor.el}
+        open={Boolean(menuAnchor.el)}
+        onClose={() => setMenuAnchor({ el: null, exp: null })}
+      >
+        <MenuItem
+          component={RouterLink}
+          to={menuAnchor.exp ? `/dashboard/experiments/${menuAnchor.exp.id}` : '#'}
+          onClick={() => setMenuAnchor({ el: null, exp: null })}
+        >
+          <ListItemIcon>
+            <Icon icon={editFill} width={20} height={20} />
+          </ListItemIcon>
+          <ListItemText>Edit</ListItemText>
+        </MenuItem>
+        <MenuItem
+          sx={{ color: 'error.main' }}
+          onClick={() => menuAnchor.exp && handleDelete(menuAnchor.exp)}
+        >
+          <ListItemIcon sx={{ color: 'error.main' }}>
+            <Icon icon={trash2Outline} width={20} height={20} />
+          </ListItemIcon>
+          <ListItemText>Delete</ListItemText>
+        </MenuItem>
+      </Menu>
+
+      <ConfirmDialog
+        open={confirmDelete.open}
+        title="Delete Experiment"
+        description={`Are you sure you want to delete "${confirmDelete.exp?.name || ''}" and all its recorded rounds?`}
+        confirmLabel="Delete"
+        color="error"
+        loading={deleting}
+        onClose={() => setConfirmDelete({ open: false, exp: null })}
+        onConfirm={confirmDeleteExperiment}
+      />
     </Page>
   );
 };
