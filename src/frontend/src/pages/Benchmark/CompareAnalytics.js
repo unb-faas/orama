@@ -52,6 +52,8 @@ const CompareAnalytics = ({ items }) => {
 
   const [activeTab, setActiveTab] = useState('mean_median');
   const [groupBy, setGroupBy] = useState('concurrence');
+  const [showMean, setShowMean] = useState(true);
+  const [showMedian, setShowMedian] = useState(true);
   const [showCI, setShowCI] = useState(true);
   const [showSD, setShowSD] = useState(false);
 
@@ -119,29 +121,33 @@ const CompareAnalytics = ({ items }) => {
       const dashArrays = [];
 
       enriched.forEach((it) => {
-        series.push({
-          name: `${it.label} — Mean`,
-          type: 'line',
-          data: allGroups.map((g) => {
-            const st = it.analytics.groupStats[g];
-            return st && st.count > 0 ? Number(st.mean.toFixed(2)) : null;
-          })
-        });
-        colors.push(it.color);
-        strokeWidths.push(3);
-        dashArrays.push(0);
+        if (showMean) {
+          series.push({
+            name: `${it.label} — Mean`,
+            type: 'line',
+            data: allGroups.map((g) => {
+              const st = it.analytics.groupStats[g];
+              return st && st.count > 0 ? Number(st.mean.toFixed(2)) : null;
+            })
+          });
+          colors.push(it.color);
+          strokeWidths.push(3);
+          dashArrays.push(0);
+        }
 
-        series.push({
-          name: `${it.label} — Median`,
-          type: 'line',
-          data: allGroups.map((g) => {
-            const st = it.analytics.groupStats[g];
-            return st && st.count > 0 ? Number(st.median.toFixed(2)) : null;
-          })
-        });
-        colors.push(it.color);
-        strokeWidths.push(2);
-        dashArrays.push(4);
+        if (showMedian) {
+          series.push({
+            name: `${it.label} — Median`,
+            type: 'line',
+            data: allGroups.map((g) => {
+              const st = it.analytics.groupStats[g];
+              return st && st.count > 0 ? Number(st.median.toFixed(2)) : null;
+            })
+          });
+          colors.push(it.color);
+          strokeWidths.push(2);
+          dashArrays.push(4);
+        }
 
         if (showCI) {
           series.push(
@@ -420,6 +426,8 @@ const CompareAnalytics = ({ items }) => {
     categories,
     activeTab,
     groupBy,
+    showMean,
+    showMedian,
     showCI,
     showSD,
     anovaBetweenExecutions,
@@ -525,7 +533,19 @@ const CompareAnalytics = ({ items }) => {
         </Stack>
 
         {(activeTab === 'mean_median' || activeTab === 'anova') && (
-          <Stack direction="row" spacing={3} mt={1.5} pt={1.5} sx={{ borderTop: 1, borderColor: 'divider' }}>
+          <Stack direction="row" spacing={3} flexWrap="wrap" mt={1.5} pt={1.5} sx={{ borderTop: 1, borderColor: 'divider' }}>
+            {activeTab === 'mean_median' && (
+              <>
+                <FormControlLabel
+                  control={<Switch size="small" checked={showMean} onChange={(e) => setShowMean(e.target.checked)} />}
+                  label={<Typography variant="body2">Mean</Typography>}
+                />
+                <FormControlLabel
+                  control={<Switch size="small" checked={showMedian} onChange={(e) => setShowMedian(e.target.checked)} />}
+                  label={<Typography variant="body2">Median</Typography>}
+                />
+              </>
+            )}
             <FormControlLabel
               control={<Switch size="small" checked={showCI} onChange={(e) => setShowCI(e.target.checked)} />}
               label={<Typography variant="body2">95% Confidence Interval (CI)</Typography>}

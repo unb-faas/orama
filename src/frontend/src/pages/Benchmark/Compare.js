@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, Link as RouterLink } from 'react-router-dom';
+import { useParams, useSearchParams, Link as RouterLink } from 'react-router-dom';
 import moment from 'moment';
 import { Icon } from '@iconify/react';
 import arrowBackOutline from '@iconify/icons-eva/arrow-back-outline';
@@ -32,6 +32,7 @@ import { computeExecutionOverview } from '../BenchmarkExecutions/statsUtils';
 
 const BenchmarksCompare = (props) => {
   const { ids } = useParams();
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [benchmarks, setBenchmarks] = useState([]);
   const [executionsByBm, setExecutionsByBm] = useState({});
@@ -62,6 +63,12 @@ const BenchmarksCompare = (props) => {
       })
     )
       .then((results) => {
+        const preselectedParam = (searchParams.get('executions') || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const preselectedSet = new Set(preselectedParam);
+
         const bmList = [];
         const execMap = {};
         const defaultSelected = {};
@@ -69,7 +76,18 @@ const BenchmarksCompare = (props) => {
           if (benchmark && benchmark.id !== undefined) {
             bmList.push(benchmark);
             execMap[benchmark.id] = executions;
-            defaultSelected[benchmark.id] = executions.length > 0 ? [String(executions[0].id)] : [];
+            const matched =
+              preselectedSet.size > 0
+                ? executions
+                    .filter((ex) => preselectedSet.has(String(ex.id)))
+                    .map((ex) => String(ex.id))
+                : [];
+            defaultSelected[benchmark.id] =
+              matched.length > 0
+                ? matched
+                : executions.length > 0
+                  ? [String(executions[0].id)]
+                  : [];
           }
         });
         setBenchmarks(bmList);

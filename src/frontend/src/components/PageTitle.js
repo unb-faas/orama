@@ -8,6 +8,7 @@ import testIcon from '@iconify/icons-grommet-icons/test';
 import percentIcon from '@iconify/icons-bi/percent';
 import hammerIcon from '@iconify/icons-bi/hammer';
 import dingtalkIcon from '@iconify/icons-ant-design/dingtalk';
+import layersFill from '@iconify/icons-eva/layers-fill';
 import infoOutline from '@iconify/icons-eva/info-outline';
 // material
 import { alpha } from '@mui/material/styles';
@@ -33,6 +34,7 @@ const SECTION_ICONS = {
   providers: cloudFilled,
   usecases: toolsIcon,
   benchmarks: testIcon,
+  experiments: layersFill,
   factorialDesigns: percentIcon,
   codeprediction: dingtalkIcon
 };

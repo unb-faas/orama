@@ -6,6 +6,7 @@ import testIcon from '@iconify/icons-grommet-icons/test';
 import percentIcon from '@iconify/icons-bi/percent';
 import hammerIcon from '@iconify/icons-bi/hammer';
 import dingtalkIcon from '@iconify/icons-ant-design/dingtalk';
+import layersFill from '@iconify/icons-eva/layers-fill';
 
 // ----------------------------------------------------------------------
 
@@ -36,6 +37,11 @@ const sidebarConfig = [
     title: 'benchmarks',
     path: '/dashboard/benchmarks',
     icon: getIcon(testIcon)
+  },
+  {
+    title: 'experiments',
+    path: '/dashboard/experiments',
+    icon: getIcon(layersFill)
   },
   {
     title: 'factorial designs',

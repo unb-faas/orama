@@ -12,6 +12,17 @@ module.exports = (app) => {
   *                   Info
   ********************************************/
   router
+    .route(`/credentials/status`)
+    .get(
+      app.controllers.ScriptsController.getCredentialsStatus
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Default']
+        #swagger.responses[200] = {description: "Successful"}
+        #swagger.responses[500] = {description: "Server failure"}
+      */
+    )
+
+  router
     .route(`/status/:id/:usecase`)
     .get(
       app.controllers.ScriptsController.getStatus

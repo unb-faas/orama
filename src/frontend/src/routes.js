@@ -17,6 +17,9 @@ import Benchmarks from './pages/Benchmark/Index';
 import BenchmarksForm from './pages/Benchmark/Form';
 import BenchmarksCompare from './pages/Benchmark/Compare';
 import BenchmarkExecutions from './pages/BenchmarkExecutions/Index';
+import Experiments from './pages/Experiment/Index';
+import ExperimentForm from './pages/Experiment/Form';
+import ExperimentDetail from './pages/Experiment/Detail';
 import FactorialDesign from './pages/FactorialDesign/Index';
 import FactorialDesignForm from './pages/FactorialDesign/Form';
 import FactorialDesignAnalysis from './pages/FactorialDesign/Analysis';
@@ -73,6 +76,10 @@ export default function Router() {
         { path: 'benchmarks/:id', element: <BenchmarksForm /> },
         { path: 'benchmarks/executions/:id', element: <BenchmarkExecutions /> },
         { path: 'benchmarks/compare/:ids', element: <BenchmarksCompare /> },
+        { path: 'experiments', element: <Experiments /> },
+        { path: 'experiments/create', element: <ExperimentForm /> },
+        { path: 'experiments/:id', element: <ExperimentForm /> },
+        { path: 'experiments/:id/view', element: <ExperimentDetail /> },
         { path: 'factorialDesigns/create', element: <FactorialDesignForm /> },
         { path: 'factorialDesigns/:id/analysis', element: <FactorialDesignAnalysis /> },
         { path: 'factorialDesigns/:id', element: <FactorialDesignForm /> },

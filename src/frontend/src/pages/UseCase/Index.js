@@ -255,27 +255,50 @@ const UseCases = (props) => {
     setControl(!control);
   };
 
-  const handleProvision = (id) =>{
-    let row = null
-    DATALIST.map(element=>{
-      if(element.id===id){
-        row = element
+  const handleProvision = async (id) => {
+    const row = DATALIST.find((element) => element.id === id);
+    if (!row) return;
+
+    const providerMap = {
+      aws: 'aws',
+      gcp: 'gcp',
+      azure: 'azure',
+      alibaba: 'ali',
+      ali: 'ali',
+      ibm: 'ibm'
+    };
+    const providerKey = providerMap[(row.provider_acronym || '').toLowerCase()] || (row.provider_acronym || '').toLowerCase();
+
+    try {
+      const credRes = await api.get('credentials/status', 'orchestrator');
+      const credInfo = credRes?.data?.[providerKey];
+      if (credInfo && !credInfo.configured) {
+        const missingList = (credInfo.missing || []).join(', ');
+        props.showMessageError(`Missing credentials for ${credInfo.label}: ${missingList}`);
+        setErrorModal({
+          open: true,
+          title: `Missing Credentials for ${credInfo.label}`,
+          message: `Cannot provision "${row.name}" because the following required credentials are missing:\n\n- ${(credInfo.missing || []).join('\n- ')}\n\nPlease configure them in src/.env (and src/gcp.json for GCP) and restart the orchestrator container.`
+        });
+        return;
       }
-      return element
-    })
-    const params = row.parameters ? Object.keys(row.parameters).map(key => `${key}=${encodeURIComponent(row.parameters[key])}`).join('&') : null
-    api.get(`provision/${row.id}/${row.acronym}?${params}`,'orchestrator')
-      .catch(error=>{
-          props.showMessageError(`Provision error: ${error}`)
-        })
-      .then(res=>{
-        if (res){
-          props.showMessageSuccess("Provision requested")
-        } else {
-          props.showMessageError(`Provision failed: ${res}`)
-        }
+    } catch (e) {
+      // Fallback to orchestrator server-side validation if precheck fails
+    }
+
+    const params = row.parameters ? Object.keys(row.parameters).map(key => `${key}=${encodeURIComponent(row.parameters[key])}`).join('&') : null;
+    api.get(`provision/${row.id}/${row.acronym}?${params}`, 'orchestrator')
+      .catch(error => {
+        props.showMessageError(`Provision error: ${error}`);
       })
-  }
+      .then(res => {
+        if (res) {
+          props.showMessageSuccess('Provision requested');
+        } else {
+          props.showMessageError('Provision failed. Check provider credentials and orchestrator logs.');
+        }
+      });
+  };
 
   const handleUnprovision = (id) =>{
     let row = null

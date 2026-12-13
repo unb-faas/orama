@@ -785,5 +785,105 @@ module.exports = (app) => {
         #swagger.responses[500] = { description: "Error on server"}
         */
     )
+  /*******************************************
+  *                   Experiment
+  ********************************************/
+  router
+    .route(`/experiment`)
+    .get(
+      app.controllers.ExperimentController.list
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Successful" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+    .post(
+      app.controllers.ExperimentController.create
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Successful" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+
+  router
+    .route(`/experiment/:id`)
+    .get(
+      app.controllers.ExperimentController.get
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Successful" }
+        #swagger.responses[404] = { description: "Not Found" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+    .put(
+      app.controllers.ExperimentController.update
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Successful" }
+        #swagger.responses[404] = { description: "Not Found" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+    .delete(
+      app.controllers.ExperimentController.remove
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Successful" }
+        #swagger.responses[404] = { description: "Not Found" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+
+  router
+    .route(`/experiment/:id/play`)
+    .post(
+      app.controllers.ExperimentController.play
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Started" }
+        #swagger.responses[404] = { description: "Not Found" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+
+  router
+    .route(`/experiment/:id/item/:itemId/play`)
+    .post(
+      app.controllers.ExperimentController.playItem
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Started" }
+        #swagger.responses[404] = { description: "Not Found" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+
+  router
+    .route(`/experiment/run/:runId/stop`)
+    .post(
+      app.controllers.ExperimentController.stopRun
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Stopped" }
+        #swagger.responses[404] = { description: "Not Found" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+
+  router
+    .route(`/experiment/run/:runId`)
+    .delete(
+      app.controllers.ExperimentController.removeRun
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Deleted" }
+        #swagger.responses[404] = { description: "Not Found" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+
   app.use(app.basePath, router);
 };

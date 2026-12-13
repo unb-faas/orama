@@ -66,6 +66,7 @@ const FactorialDesignForm = (props) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyWithExecutions, setOnlyWithExecutions] = useState(true);
   const [onlySelected, setOnlySelected] = useState(false);
+  const [nameManuallyEdited, setNameManuallyEdited] = useState(Boolean(id));
 
   useEffect(() => {
     setLoading(true);
@@ -116,6 +117,10 @@ const FactorialDesignForm = (props) => {
   }, [id]);
 
   const handleToggleBenchmark = (bmId, checked) => {
+    if (checked && !state[bmId] && selectedBenchmarkIds.length >= 2) {
+      props.showMessageWarning('Exactly 2 benchmarks are required. Uncheck one before selecting another.');
+      return;
+    }
     setState((prev) => ({ ...prev, [bmId]: checked }));
     if (checked && !stateExecutions[bmId]) {
       const available = executionsByBenchmark[bmId] || [];
@@ -180,8 +185,8 @@ const FactorialDesignForm = (props) => {
     initialValues: data,
     validationSchema: RegisterSchema,
     onSubmit: (formValues, { setSubmitting }) => {
-      if (selectedBenchmarkIds.length === 0) {
-        props.showMessageError('Select at least one benchmark to create a Factorial Design.');
+      if (selectedBenchmarkIds.length !== 2) {
+        props.showMessageError('Select exactly 2 benchmarks to create a Factorial Design.');
         setSubmitting(false);
         return;
       }
@@ -243,7 +248,17 @@ const FactorialDesignForm = (props) => {
     }
   });
 
-  const { errors, touched, handleSubmit, isSubmitting, getFieldProps } = formik;
+  const { errors, touched, handleSubmit, isSubmitting, getFieldProps, setFieldValue } = formik;
+
+  useEffect(() => {
+    if (nameManuallyEdited) return;
+    const selectedNames = selectedBenchmarkIds
+      .map((bmId) => benchmarks.find((b) => String(b.id) === String(bmId))?.name)
+      .filter(Boolean);
+    const joined = selectedNames.join(' vs. ');
+    const autoName = joined.length > 60 ? `${joined.slice(0, 57)}...` : joined;
+    setFieldValue('name', autoName, false);
+  }, [selectedBenchmarkIds, benchmarks, nameManuallyEdited, setFieldValue]);
 
   return (
     <Page title="Form Factorial Design | Orama Framework">
@@ -265,6 +280,11 @@ const FactorialDesignForm = (props) => {
                     label="Design Name"
                     placeholder="e.g., AWS vs GCP Concurrence Study"
                     {...getFieldProps('name')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNameManuallyEdited(val.trim() !== '');
+                      formik.handleChange(e);
+                    }}
                     error={Boolean(touched.name && errors.name)}
                     helperText={touched.name && errors.name}
                   />
@@ -281,8 +301,8 @@ const FactorialDesignForm = (props) => {
                         <Typography variant="subtitle1">Benchmarks &amp; Factor Levels</Typography>
                         <Chip
                           size="small"
-                          color={selectedBenchmarkIds.length > 0 ? 'primary' : 'default'}
-                          label={`${selectedBenchmarkIds.length} selected`}
+                          color={selectedBenchmarkIds.length === 2 ? 'success' : 'warning'}
+                          label={`${selectedBenchmarkIds.length} / 2 selected`}
                         />
                       </Stack>
 
@@ -469,6 +489,7 @@ const FactorialDesignForm = (props) => {
                       size="large"
                       type="submit"
                       variant="contained"
+                      disabled={selectedBenchmarkIds.length !== 2}
                       loading={isSubmitting}
                       startIcon={<Icon icon={checkmarkFill} />}
                       sx={{ minWidth: 160 }}

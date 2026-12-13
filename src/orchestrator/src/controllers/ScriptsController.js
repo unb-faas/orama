@@ -1,6 +1,82 @@
+const fs = require('fs')
+const path = require('path')
 const execShell = require('../utils/execShell')
 const apis = require('../utils/apis')
 const scriptsPath = "../scripts"
+
+const PROVIDER_CREDENTIALS = {
+  aws: {
+    label: 'AWS',
+    vars: ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY']
+  },
+  gcp: {
+    label: 'Google Cloud (GCP)',
+    vars: ['GCP_PROJECT_ID', 'GCP_JSON_FILE'],
+    checkFileVar: 'GCP_JSON_FILE'
+  },
+  azure: {
+    label: 'Microsoft Azure',
+    vars: ['AZURE_SUBSCRIPTION_ID', 'AZURE_TENANT_ID', 'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET']
+  },
+  ali: {
+    label: 'Alibaba Cloud',
+    vars: ['ALICLOUD_ACCESS_KEY', 'ALICLOUD_SECRET_KEY']
+  },
+  ibm: {
+    label: 'IBM Cloud',
+    vars: ['IBMCLOUD_API_KEY']
+  }
+};
+
+const checkProviderCredentials = (providerKey) => {
+  const spec = PROVIDER_CREDENTIALS[providerKey];
+  if (!spec) return { provider: providerKey, label: providerKey, configured: true, missing: [] };
+
+  const missing = [];
+  for (const envVar of spec.vars) {
+    const val = process.env[envVar];
+    if (!val || String(val).trim() === '') {
+      missing.push(envVar);
+    }
+  }
+
+  if (spec.checkFileVar && process.env[spec.checkFileVar]) {
+    const filePath = process.env[spec.checkFileVar];
+    try {
+      const stat = fs.statSync(filePath);
+      if (!stat.isFile() || stat.size === 0) {
+        missing.push(`${spec.checkFileVar} (file missing or empty at ${filePath})`);
+      }
+    } catch (e) {
+      missing.push(`${spec.checkFileVar} (file not found at ${filePath})`);
+    }
+  }
+
+  return {
+    provider: providerKey,
+    label: spec.label,
+    configured: missing.length === 0,
+    missing
+  };
+};
+
+const validateUsecaseCredentials = (usecase) => {
+  const blueprintsDir = path.join('/use-cases', usecase, 'blueprints');
+  if (!fs.existsSync(blueprintsDir)) return { configured: true, missing: [] };
+
+  const dirs = fs
+    .readdirSync(blueprintsDir, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+
+  for (const providerKey of dirs) {
+    const check = checkProviderCredentials(providerKey);
+    if (!check.configured) {
+      return check;
+    }
+  }
+  return { configured: true, missing: [] };
+};
 module.exports = (app) => {
 
   const getStatus = async (req, res) => {
@@ -81,6 +157,14 @@ module.exports = (app) => {
         if (id, usecase){
             const check = await execShell.command(`${scriptsPath}/checkUsecaseExists.sh`,[usecase], true)
             if (check){
+                const credCheck = validateUsecaseCredentials(usecase)
+                if (!credCheck.configured){
+                    return res.status(400).json({
+                        error: `Missing credentials for ${credCheck.label}: ${credCheck.missing.join(', ')}. Configure them in src/.env before provisioning.`,
+                        provider: credCheck.provider,
+                        missing: credCheck.missing
+                    })
+                }
                 await apis.put(`usecase/${id}`,{provision_started_at:new Date().toISOString()},"backend")
                 await execShell.command(`${scriptsPath}/createProvisionFolder.sh`,[id,usecase], false)
                 result = execShell.command(`${scriptsPath}/provision.sh`,[id,usecase,`"${strParams}"`], false).then(async res=>{
@@ -168,11 +252,24 @@ module.exports = (app) => {
     }
   };
   
+  const getCredentialsStatus = async (req, res) => {
+    try {
+      const status = {};
+      Object.keys(PROVIDER_CREDENTIALS).forEach((key) => {
+        status[key] = checkProviderCredentials(key);
+      });
+      return res.json(status);
+    } catch (error) {
+      return res.status(500).json({ error: String(error) });
+    }
+  };
+
   return {
     getStatus,
     getUrls,
     provision,
     unprovision,
-    clearProvision
+    clearProvision,
+    getCredentialsStatus
   };
 };
