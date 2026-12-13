@@ -1,5 +1,3 @@
-> **AI-Assisted Documentation Notice:** This document was generated with the assistance of AI based on a static architectural and source-code analysis of the Orama Framework repository.
-
 # Orama Framework — Implemented Features & Architecture
 
 ## 1. System Overview

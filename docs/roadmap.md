@@ -1,5 +1,3 @@
-> **AI-Assisted Documentation Notice:** This roadmap was generated and updated with the assistance of AI based on static architectural and source-code analysis of the Orama Framework. It is structured to support **agentic implementation**—each pending item includes target files, concrete engineering tasks, acceptance criteria, and verification steps.
-
 # Orama Framework — Architectural Assessment & Improvement Roadmap
 
 ## 1. Executive Summary
