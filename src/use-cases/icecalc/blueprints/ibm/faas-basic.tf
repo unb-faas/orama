@@ -1,5 +1,5 @@
 resource "random_string" "random" {
-  length           = 4
+  length           = 6
   special          = false
   upper            = false
   override_special = "/@£$"
