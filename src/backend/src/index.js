@@ -20,11 +20,11 @@ app.get('/', function(req, res) {
 
 consign({ cwd: "src" })
   .then("./config/middlewares.js")
-  .then("./config/errors.js")
   .then("./utils")
   .then("./controllers")
   .then("./swagger/swagger.js")
   .then(`.${basePath}/routes.js`)
+  .then("./config/errors.js")
   .into(app);
 
 //Bind Kafka Consumers

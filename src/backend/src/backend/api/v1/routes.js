@@ -6,6 +6,7 @@
 const config = require("../../../config/environment");
 const express = require('express');
 const router = express.Router();
+const v = require('./validators');
 function makeCallbackList(list,keycloak,checkRoles){
   if (apiProtected){
     let new_list = [keycloak.protect(checkRoles)]
@@ -84,6 +85,7 @@ module.exports = (app) => {
         */
     )
     .post(
+      v.providerCreate,
       app.controllers.ProviderController.create
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Provider']
@@ -104,6 +106,7 @@ module.exports = (app) => {
   router
   .route(`/provider/:id`)
     .get(
+      v.idParam,
       app.controllers.ProviderController.get
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Provider']
@@ -113,6 +116,7 @@ module.exports = (app) => {
       */
     )
     .put(
+      v.providerUpdate,
       app.controllers.ProviderController.update
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Provider']
@@ -132,6 +136,7 @@ module.exports = (app) => {
        */
     )
     .delete(
+      v.idParam,
       app.controllers.ProviderController.remove
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Provider']
@@ -176,6 +181,7 @@ module.exports = (app) => {
          */
      )
      .post(
+       v.usecaseCreate,
        app.controllers.UseCaseController.create
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Use Case']
@@ -196,6 +202,7 @@ module.exports = (app) => {
    router
    .route(`/usecase/:id`)
      .get(
+       v.idParam,
        app.controllers.UseCaseController.get
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Use Case']
@@ -205,6 +212,7 @@ module.exports = (app) => {
        */
      )
      .put(
+       v.usecaseUpdate,
        app.controllers.UseCaseController.update
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Use Case']
@@ -224,6 +232,7 @@ module.exports = (app) => {
         */
      )
      .delete(
+       v.idParam,
        app.controllers.UseCaseController.remove
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Use Case']
@@ -235,6 +244,7 @@ module.exports = (app) => {
     router
     .route(`/usecase/:id/getMetrics`)
       .get(
+        v.idParam,
         app.controllers.UseCaseController.getMetrics
         /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
           #swagger.tags = ['Use Case Metrics']
@@ -252,6 +262,7 @@ module.exports = (app) => {
   router
    .route(`/benchmark/:id/play`)
      .get(
+       v.idParam,
        app.controllers.BenchmarkController.play
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark']
@@ -262,6 +273,7 @@ module.exports = (app) => {
    router
     .route(`/benchmark/:id/stop`)
      .get(
+       v.idParam,
        app.controllers.BenchmarkController.stop
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark']
@@ -301,6 +313,7 @@ module.exports = (app) => {
          */
      )
      .post(
+       v.benchmarkCreate,
        app.controllers.BenchmarkController.create
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark']
@@ -331,6 +344,7 @@ module.exports = (app) => {
    router
    .route(`/benchmark/:id`)
      .get(
+       v.idParam,
        app.controllers.BenchmarkController.get
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark']
@@ -340,6 +354,7 @@ module.exports = (app) => {
        */
      )
      .put(
+       v.benchmarkUpdate,
        app.controllers.BenchmarkController.update
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark']
@@ -368,6 +383,7 @@ module.exports = (app) => {
         */
      )
      .delete(
+       v.idParam,
        app.controllers.BenchmarkController.remove
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark']
@@ -446,6 +462,7 @@ module.exports = (app) => {
          */
      )
      .post(
+       v.benchmarkExecutionCreate,
        app.controllers.BenchmarkExecutionController.create
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark Execution']
@@ -466,6 +483,7 @@ module.exports = (app) => {
   router
     .route(`/benchmarkExecution/:id/downloadFile/:type`)
       .get(
+        v.downloadFileParams,
         app.controllers.BenchmarkExecutionController.downloadFile
         /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
           #swagger.tags = ['Benchmark Execution']
@@ -477,6 +495,7 @@ module.exports = (app) => {
   router
    .route(`/benchmarkExecution/:id`)
      .get(
+       v.idParam,
        app.controllers.BenchmarkExecutionController.get
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark Execution']
@@ -486,6 +505,7 @@ module.exports = (app) => {
        */
      )
      .put(
+       v.benchmarkExecutionUpdate,
        app.controllers.BenchmarkExecutionController.update
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark Execution']
@@ -504,6 +524,7 @@ module.exports = (app) => {
         */
      )
      .delete(
+       v.idParam,
        app.controllers.BenchmarkExecutionController.remove
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Benchmark Execution']
@@ -563,6 +584,7 @@ module.exports = (app) => {
     router
     .route(`/benchmarkExecutionPartialResult/:id`)
     .get(
+        v.idParam,
         app.controllers.BenchmarkExecutionPartialResultController.get
         /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Benchmark Execution Partial Result']
@@ -572,6 +594,7 @@ module.exports = (app) => {
         */
     )
     .put(
+        v.benchmarkExecutionUpdate,
         app.controllers.BenchmarkExecutionPartialResultController.update
         /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Benchmark Execution Partial Result']
@@ -591,6 +614,7 @@ module.exports = (app) => {
         */
     )
     .delete(
+        v.idParam,
         app.controllers.BenchmarkExecutionPartialResultController.remove
         /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Benchmark Execution Partial Result']
@@ -607,6 +631,7 @@ module.exports = (app) => {
   router
    .route(`/factorialDesign/:id/analysis`)
      .get(
+       v.idParam,
        app.controllers.FactorialDesignController.analysis
        /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
          #swagger.tags = ['Factorial Design']
@@ -635,6 +660,7 @@ module.exports = (app) => {
         */
     )
    .post(
+     v.factorialDesignCreate,
      app.controllers.FactorialDesignController.create
      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
        #swagger.tags = ['Factorial Design']
@@ -657,6 +683,7 @@ module.exports = (app) => {
  router
  .route(`/factorialDesign/:id`)
    .get(
+     v.idParam,
      app.controllers.FactorialDesignController.get
      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
        #swagger.tags = ['Factorial Design']
@@ -666,6 +693,7 @@ module.exports = (app) => {
      */
    )
    .put(
+     v.factorialDesignUpdate,
      app.controllers.FactorialDesignController.update
      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
        #swagger.tags = ['Factorial Design']
@@ -686,6 +714,7 @@ module.exports = (app) => {
       */
    )
    .delete(
+     v.idParam,
      app.controllers.FactorialDesignController.remove
      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
        #swagger.tags = ['Factorial Design']
@@ -725,6 +754,7 @@ module.exports = (app) => {
         */
     )
     .post(
+      v.workerCreate,
       app.controllers.WorkerController.create
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Worker']
@@ -747,6 +777,7 @@ module.exports = (app) => {
   router
   .route(`/worker/:id`)
     .get(
+      v.idParam,
       app.controllers.WorkerController.get
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Worker']
@@ -756,6 +787,7 @@ module.exports = (app) => {
       */
     )
     .put(
+      v.workerUpdate,
       app.controllers.WorkerController.update
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Worker']
@@ -777,6 +809,7 @@ module.exports = (app) => {
        */
     )
     .delete(
+      v.idParam,
       app.controllers.WorkerController.remove
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Worker']
@@ -799,6 +832,7 @@ module.exports = (app) => {
       */
     )
     .post(
+      v.experimentCreate,
       app.controllers.ExperimentController.create
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Experiment']
@@ -810,6 +844,7 @@ module.exports = (app) => {
   router
     .route(`/experiment/:id`)
     .get(
+      v.idParam,
       app.controllers.ExperimentController.get
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Experiment']
@@ -819,6 +854,7 @@ module.exports = (app) => {
       */
     )
     .put(
+      v.experimentUpdate,
       app.controllers.ExperimentController.update
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Experiment']
@@ -828,6 +864,7 @@ module.exports = (app) => {
       */
     )
     .delete(
+      v.idParam,
       app.controllers.ExperimentController.remove
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Experiment']
@@ -840,6 +877,7 @@ module.exports = (app) => {
   router
     .route(`/experiment/:id/play`)
     .post(
+      v.idParam,
       app.controllers.ExperimentController.play
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Experiment']
@@ -852,6 +890,7 @@ module.exports = (app) => {
   router
     .route(`/experiment/:id/item/:itemId/play`)
     .post(
+      v.experimentItemParams,
       app.controllers.ExperimentController.playItem
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Experiment']
@@ -864,6 +903,7 @@ module.exports = (app) => {
   router
     .route(`/experiment/run/:runId/stop`)
     .post(
+      v.runIdParam,
       app.controllers.ExperimentController.stopRun
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Experiment']
@@ -876,6 +916,7 @@ module.exports = (app) => {
   router
     .route(`/experiment/run/:runId`)
     .delete(
+      v.runIdParam,
       app.controllers.ExperimentController.removeRun
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Experiment']

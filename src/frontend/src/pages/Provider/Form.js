@@ -120,12 +120,20 @@ const ProviderForm = (props) => {
       };
 
       if (formData.id) {
-        api.put(`provider/${formData.id}`, payload).then(() => {
+        api.put(`provider/${formData.id}`, payload).then((res) => {
+          if (!res) {
+            props.showMessageError('Failed to update provider.');
+            return;
+          }
           props.showMessageSuccess('Provider updated!');
           navigate('/dashboard/providers', { replace: true });
         });
       } else {
-        api.post('provider', payload).then(() => {
+        api.post('provider', payload).then((res) => {
+          if (!res) {
+            props.showMessageError('Failed to create provider.');
+            return;
+          }
           props.showMessageSuccess('Provider created!');
           navigate('/dashboard/providers');
         });

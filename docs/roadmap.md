@@ -9,7 +9,7 @@ Several previously identified architectural and feature gaps have already been r
 - **Multi-Cloud Parity & Terraform Modernization**: Upgraded Terraform and provider runtimes across all 5 clouds (`aws`, `gcp`, `azure`, `alibaba`/`afc`, `ibm`/`ice`), achieving full parity across all 4 use-case families (Calculators, Object Storage, DBaaS including `afc2tablestore`, and Genetic Sequence Aligner including `azfaligner`, `afcaligner`, and `icealigner`).
 - **Reverse Proxy, Basic Auth & SSL**: Routed all backend/service APIs through Nginx (disabling direct exposed backend ports), added `.env`-backed Basic Authentication across APIs and Swagger UI, and added optional automated Let's Encrypt SSL (`ENABLE_SSL` + `DOMAIN`).
 - **Frontend Tooling & UX Modernization**: Migrated `src/frontend` from CRA 4 to **Vite**, upgraded `@mui/material` to `^5.16.7` and `axios` to `^1.7.9`, made Code Prediction providers dynamic from the database, and improved Cost Estimation, Factorial Design, Benchmark Comparison, and Use Case management UX.
-- **Phase 1 (`P0`) Correctness & Orchestrator Security**: Fixed the `20250501185204_add_costs_to_provider.js` migration syntax error, hardened `WorkerSchedulerController.js` (0-worker guard, timeout off-by-one fix, singleton Kafka producer reuse), hardened `ScriptsController.js` + `execShell.js` (`execFile` with validated `id`/`usecase`/`TF_VAR_*` env vars), and eliminated the module-scope race condition in `utils/metrics.js`.
+- **Phase 2 (`P1`) Security, Hygiene & Validation**: Hardened `.gitignore` for runtime/secret artifacts, added `src/gcp.json.example`, added `celebrate`/`Joi` validation schemas across all `POST`/`PUT`/`:id` routes in `backend` (with `errors()` registered after routes), and restricted CORS via `CORS_ORIGIN` / `DOMAIN` across `backend`, `orchestrator`, and `benchmarker`.
 - **Use-Case Documentation**: Organized detailed per-category documentation and architecture diagrams under [`docs/usecases/`](usecases/).
 
 ### Remaining Technical Debt
@@ -41,32 +41,11 @@ All Phase 1 (`3.1`–`3.4`) items have been resolved and verified:
 
 ---
 
-## 4. Phase 2 — Security, Hygiene & Validation (`P1`)
+## 4. Phase 2 — Security, Hygiene & Validation (`P1`) — *Completed*
 
-### 4.1 Repository Hygiene & Secret Protection
-- **Problem**: Runtime data (`src/data/database/`, `src/data/logs/`, `src/data/provisions/`, `src/gcp.json`) can accumulate in the workspace tree, risking accidental credential or binary state exposure.
-- **Target Files**:
-  - `.gitignore`
-  - `src/.env-example`
-- **Implementation Spec**:
-  1. Ensure `.gitignore` ignores `src/data/database/`, `src/data/logs/`, `src/data/provisions/`, `src/data/csvs/`, `src/data/jsons/`, `src/data/reports/`, `src/data/benchmarker/`, `*.pem`, `gcp.json`, and `.env`.
-  2. Provide `src/gcp.json.example` (alongside `src/.env-example` and `src/.env.worker.example`) with placeholder values.
-- **Acceptance Criteria**:
-  - `git status` shows no untracked runtime data or credential files when running locally.
-
-### 4.2 API Input Validation & CORS Hardening
-- **Problem**: While Nginx now enforces Basic Authentication at the edge, `backend` routes still lack request body/param validation despite `celebrate` being listed in `src/backend/package.json`, and services allow `cors({ origin: "*" })`.
-- **Target Files**:
-  - `src/backend/src/backend/api/v1/routes.js`
-  - `src/backend/src/config/middlewares.js`
-  - `src/orchestrator/src/routes.js`
-  - `src/benchmarker/src/routes.js`
-- **Implementation Spec**:
-  1. Add `celebrate`/`joi` validation schemas for all `POST`/`PUT` and `:id` routes in `backend`.
-  2. Restrict CORS origins via `CORS_ORIGIN` environment variable (defaulting to the configured frontend origin / `DOMAIN`).
-- **Acceptance Criteria**:
-  - Malformed payloads return structured `400` JSON errors.
-  - Cross-origin requests from unauthorized origins are rejected when `CORS_ORIGIN` is configured.
+Both Phase 2 (`4.1`–`4.2`) items have been implemented and verified:
+- **4.1**: `.gitignore` updated with explicit runtime/secret paths (`src/data/database/`, `src/data/logs/`, `src/data/provisions/`, `src/data/csvs/`, `src/data/jsons/`, `src/data/reports/`, `src/data/benchmarker/`, `src/data/certbot/`, `*.pem`, `*.key`, `gcp.json`, `.env`) and `src/gcp.json.example` added.
+- **4.2**: Added `celebrate`/`Joi` validation schemas (`src/backend/src/backend/api/v1/validators.js`) on all `POST`/`PUT`/`:id` routes (returning structured `400` JSON errors) and restricted CORS origins via `CORS_ORIGIN` / `DOMAIN` across `backend`, `orchestrator`, and `benchmarker`.
 
 ---
 

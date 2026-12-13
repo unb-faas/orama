@@ -46,6 +46,9 @@ services:
       - /usr/logs/orchestrator:/tmp/logs
     environment:
       - ENVIRONMENT=${ENVIRONMENT}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - DOMAIN=${DOMAIN:-}
+      - FRONTEND_PORT=${FRONTEND_PORT:-3000}
       - REACT_APP_PORT=3200
       - REACT_APP_BACKEND_URL=${INTERNAL_BACKEND_URL:-http://backend:3001/backend/api/v1}
       - REACT_APP_BENCHMARKER_URL=${INTERNAL_BENCHMARKER_URL:-http://benchmarker:3100/}
@@ -71,6 +74,9 @@ services:
     restart: always
     environment:
       - ENVIRONMENT=${ENVIRONMENT}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - DOMAIN=${DOMAIN:-}
+      - FRONTEND_PORT=${FRONTEND_PORT:-3000}
       - REACT_APP_PORT=3100
       - REACT_APP_BACKEND_URL=${INTERNAL_BACKEND_URL:-http://backend:3001/backend/api/v1}
       - REACT_APP_BENCHMARKER_URL=${INTERNAL_BENCHMARKER_URL:-http://benchmarker:3100/}
@@ -107,6 +113,9 @@ services:
     environment:
       - HOST=0.0.0.0
       - ENVIRONMENT=${ENVIRONMENT}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - DOMAIN=${DOMAIN:-}
+      - FRONTEND_PORT=${FRONTEND_PORT:-3000}
       - PORT=3001
       - DB_CLIENT=pg
       - KAFKA_URL=kafka:9092
