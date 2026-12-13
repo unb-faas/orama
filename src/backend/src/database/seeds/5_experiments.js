@@ -6,7 +6,7 @@ exports.seed = async function (knex) {
       description:
         'Sequential provision -> benchmark -> unprovision experiment comparing Calculator FaaS across AWS Lambda, Google Cloud Functions, Azure Functions, Alibaba Function Compute, and IBM Code Engine.',
       reprovision_between_repetitions: 1,
-      benchmarkIds: [0, 100, 200, 300, 600] // Lambda, GCF, AZF, AFC, IBM ICE Calc US-East
+      benchmarkIds: [0, 100, 200, 300, 600] // Lambda, GCF, AZF, AFC, ICE Calc US-East
     },
     {
       id: 2,
@@ -30,7 +30,7 @@ exports.seed = async function (knex) {
       description:
         'Sequential provision -> benchmark -> unprovision experiment comparing Hirschberg genetic sequence alignment (2048 MB tier) across AWS Lambda, GCP Cloud Functions, Azure Functions, Alibaba Function Compute, and IBM Code Engine.',
       reprovision_between_repetitions: 1,
-      benchmarkIds: [95, 196, 291, 396, 696] // Lambda, GCF, AZF, AFC, IBM ICE 2048mb align
+      benchmarkIds: [95, 196, 291, 396, 696] // Lambda, GCF, AZF, AFC, ICE 2048mb align
     }
   ];
 

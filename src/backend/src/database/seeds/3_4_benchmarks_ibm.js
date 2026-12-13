@@ -8,7 +8,7 @@ exports.seed = async function (knex, Promise) {
                 // Calculators
                 {
                     id: 600,
-                    name: "IBM ICE Calc US-East",
+                    name: "ICE Calc US-East",
                     description: "Testing simple IBM Code Engine calculator",
                     id_usecase: 400,
                     repetitions: 10,
@@ -23,7 +23,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 601,
-                    name: "IBM ICE Calc US-South",
+                    name: "ICE Calc US-South",
                     description: "Testing simple IBM Code Engine calculator",
                     id_usecase: 401,
                     repetitions: 10,
@@ -38,7 +38,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 602,
-                    name: "IBM ICE Calc Europe",
+                    name: "ICE Calc Europe",
                     description: "Testing simple IBM Code Engine calculator",
                     id_usecase: 402,
                     repetitions: 10,
@@ -53,7 +53,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 603,
-                    name: "IBM ICE Calc Asia",
+                    name: "ICE Calc Asia",
                     description: "Testing simple IBM Code Engine calculator",
                     id_usecase: 403,
                     repetitions: 10,
@@ -68,7 +68,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 604,
-                    name: "IBM ICE Calc Australia",
+                    name: "ICE Calc Australia",
                     description: "Testing simple IBM Code Engine calculator",
                     id_usecase: 404,
                     repetitions: 10,
@@ -84,7 +84,7 @@ exports.seed = async function (knex, Promise) {
                 // Databases - Cloudant
                 {
                     id: 610,
-                    name: "IBM ICE for Database (Cloudant) US-East",
+                    name: "ICE for Database (Cloudant) US-East",
                     description: "Testing IBM Code Engine as backend for a Cloudant database",
                     id_usecase: 410,
                     repetitions: 10,
@@ -98,7 +98,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 611,
-                    name: "IBM ICE for Database (Cloudant) US-South",
+                    name: "ICE for Database (Cloudant) US-South",
                     description: "Testing IBM Code Engine as backend for a Cloudant database",
                     id_usecase: 411,
                     repetitions: 10,
@@ -112,7 +112,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 612,
-                    name: "IBM ICE for Database (Cloudant) Europe",
+                    name: "ICE for Database (Cloudant) Europe",
                     description: "Testing IBM Code Engine as backend for a Cloudant database",
                     id_usecase: 412,
                     repetitions: 10,
@@ -126,7 +126,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 613,
-                    name: "IBM ICE for Database (Cloudant) Asia",
+                    name: "ICE for Database (Cloudant) Asia",
                     description: "Testing IBM Code Engine as backend for a Cloudant database",
                     id_usecase: 413,
                     repetitions: 10,
@@ -140,7 +140,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 614,
-                    name: "IBM ICE for Database (Cloudant) Australia",
+                    name: "ICE for Database (Cloudant) Australia",
                     description: "Testing IBM Code Engine as backend for a Cloudant database",
                     id_usecase: 414,
                     repetitions: 10,
@@ -155,7 +155,7 @@ exports.seed = async function (knex, Promise) {
                 // Object Storage - COS
                 {
                     id: 620,
-                    name: "IBM ICE for Object Storage (COS) US-East",
+                    name: "ICE for Object Storage (COS) US-East",
                     description: "Testing IBM Code Engine as backend for JSON data in a COS bucket",
                     id_usecase: 420,
                     repetitions: 10,
@@ -169,7 +169,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 621,
-                    name: "IBM ICE for Object Storage (COS) US-South",
+                    name: "ICE for Object Storage (COS) US-South",
                     description: "Testing IBM Code Engine as backend for JSON data in a COS bucket",
                     id_usecase: 421,
                     repetitions: 10,
@@ -183,7 +183,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 622,
-                    name: "IBM ICE for Object Storage (COS) Europe",
+                    name: "ICE for Object Storage (COS) Europe",
                     description: "Testing IBM Code Engine as backend for JSON data in a COS bucket",
                     id_usecase: 422,
                     repetitions: 10,
@@ -197,7 +197,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 623,
-                    name: "IBM ICE for Object Storage (COS) Asia",
+                    name: "ICE for Object Storage (COS) Asia",
                     description: "Testing IBM Code Engine as backend for JSON data in a COS bucket",
                     id_usecase: 423,
                     repetitions: 10,
@@ -211,7 +211,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 624,
-                    name: "IBM ICE for Object Storage (COS) Australia",
+                    name: "ICE for Object Storage (COS) Australia",
                     description: "Testing IBM Code Engine as backend for JSON data in a COS bucket",
                     id_usecase: 424,
                     repetitions: 10,
@@ -229,7 +229,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 630,
-                    name: "IBM ICE 1vCPU align (reduced)",
+                    name: "ICE 1vCPU align (reduced)",
                     description: "Genetic sequences alignment on IBM Code Engine (reduced volume)",
                     id_usecase: 430,
                     repetitions: 3,
@@ -254,7 +254,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 694,
-                    name: "IBM ICE 512mb align",
+                    name: "ICE 512mb align",
                     description: "Genetic sequences alignment on IBM Code Engine (512MB)",
                     id_usecase: 494,
                     repetitions: 10,
@@ -276,7 +276,7 @@ exports.seed = async function (knex, Promise) {
                 },
                 {
                     id: 695,
-                    name: "IBM ICE 1024mb align",
+                    name: "ICE 1024mb align",
                     description: "Genetic sequences alignment on IBM Code Engine (1024MB)",
                     id_usecase: 495,
                     repetitions: 10,
@@ -298,7 +298,7 @@ exports.seed = async function (knex, Promise) {
                 },
                 {
                     id: 696,
-                    name: "IBM ICE 2048mb align",
+                    name: "ICE 2048mb align",
                     description: "Genetic sequences alignment on IBM Code Engine (2048MB)",
                     id_usecase: 496,
                     repetitions: 10,
@@ -320,7 +320,7 @@ exports.seed = async function (knex, Promise) {
                 },
                 {
                     id: 697,
-                    name: "IBM ICE 4096mb align",
+                    name: "ICE 4096mb align",
                     description: "Genetic sequences alignment on IBM Code Engine (4096MB)",
                     id_usecase: 497,
                     repetitions: 10,
@@ -345,7 +345,7 @@ exports.seed = async function (knex, Promise) {
 
                 {
                     id: 531,
-                    name: "IBM ICE 2048mb align low level",
+                    name: "ICE 2048mb align low level",
                     description: "Genetic sequences alignment on IBM Code Engine with low level of input",
                     id_usecase: 496,
                     repetitions: 30,
@@ -370,7 +370,7 @@ exports.seed = async function (knex, Promise) {
                 },
                 {
                     id: 532,
-                    name: "IBM ICE 2048mb align medium level",
+                    name: "ICE 2048mb align medium level",
                     description: "Genetic sequences alignment on IBM Code Engine with medium level of input",
                     id_usecase: 496,
                     repetitions: 30,
@@ -395,7 +395,7 @@ exports.seed = async function (knex, Promise) {
                 },
                 {
                     id: 533,
-                    name: "IBM ICE 2048mb align high level",
+                    name: "ICE 2048mb align high level",
                     description: "Genetic sequences alignment on IBM Code Engine with high level of input",
                     id_usecase: 496,
                     repetitions: 30,
