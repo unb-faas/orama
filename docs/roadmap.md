@@ -1,17 +1,25 @@
-> **AI-Assisted Documentation Notice:** This roadmap was generated with the assistance of AI based on a static architectural and source-code analysis of the Orama Framework. It is structured to support **agentic implementation**—each item includes target files, concrete engineering tasks, acceptance criteria, and verification steps.
+> **AI-Assisted Documentation Notice:** This roadmap was generated and updated with the assistance of AI based on static architectural and source-code analysis of the Orama Framework. It is structured to support **agentic implementation**—each pending item includes target files, concrete engineering tasks, acceptance criteria, and verification steps.
 
 # Orama Framework — Architectural Assessment & Improvement Roadmap
 
 ## 1. Executive Summary
 
-Orama has a solid, modular microservices architecture covering the full FaaS experimentation lifecycle: Terraform provisioning (`orchestrator`), distributed Kafka+JMeter load generation (`backend` + `benchmarker_worker`), statistical analysis ($2^k$ factorial design & t-tests), static complexity extraction (`halsteader`), and ML runtime/cost prediction (`predictor`).
+Orama has a modular microservices architecture covering the full FaaS experimentation lifecycle: Terraform provisioning (`orchestrator`), distributed Kafka+JMeter load generation (`backend` + `benchmarker_worker`), statistical analysis ($2^k$ factorial design & t-tests), static complexity extraction (`halsteader`), and ML runtime/cost prediction (`predictor`).
 
-However, the codebase currently exhibits **research-prototype technical debt** that limits reliability, security, and maintainability:
-1. **Immediate correctness bugs** (broken Knex migration syntax, shared-reference mutation in Kafka job dispatch, `unprovision` variable typo, race condition in Halstead file reading).
-2. **Lack of automated testing and CI/CD** (no backend/frontend/Python test suites despite `mocha`/`chai` being installed).
-3. **Security & secret-hygiene gaps** (no API authentication, wildcard CORS, unescaped shell argument interpolation, committed runtime/DB artifacts).
+### Recently Completed Milestones
+Several previously identified architectural and feature gaps have already been resolved:
+- **Multi-Cloud Parity & Terraform Modernization**: Upgraded Terraform and provider runtimes across all 5 clouds (`aws`, `gcp`, `azure`, `alibaba`/`afc`, `ibm`/`ice`), achieving full parity across all 4 use-case families (Calculators, Object Storage, DBaaS including `afc2tablestore`, and Genetic Sequence Aligner including `azfaligner`, `afcaligner`, and `icealigner`).
+- **Reverse Proxy, Basic Auth & SSL**: Routed all backend/service APIs through Nginx (disabling direct exposed backend ports), added `.env`-backed Basic Authentication across APIs and Swagger UI, and added optional automated Let's Encrypt SSL (`ENABLE_SSL` + `DOMAIN`).
+- **Frontend Tooling & UX Modernization**: Migrated `src/frontend` from CRA 4 to **Vite**, upgraded `@mui/material` to `^5.16.7` and `axios` to `^1.7.9`, made Code Prediction providers dynamic from the database, and improved Cost Estimation, Factorial Design, Benchmark Comparison, and Use Case management UX.
+- **Partial Orchestrator & Scheduler Fixes**: Fixed the `TF_VAR_${row}` typo in `ScriptsController.js` `unprovision` and fixed the shared-object `tempPar` mutation (`{ ...parameters, requests: worker.requests }` with `Promise.all`) in `WorkerSchedulerController.js`.
+- **Use-Case Documentation**: Organized detailed per-category documentation and architecture diagrams under [`docs/usecases/`](usecases/).
+
+### Remaining Technical Debt
+1. **Remaining `P0` correctness bugs** (broken Knex migration syntax `});s`, empty-worker crash and timeout off-by-one in `WorkerSchedulerController`, race condition in Halstead file reading).
+2. **Lack of automated testing and CI/CD** (no backend/frontend/Python test suites).
+3. **Remaining security & validation gaps** (raw shell string interpolation in `orchestrator`, missing `celebrate`/`joi` schema validation in `backend`, wildcard CORS, runtime/DB artifact hygiene).
 4. **Brittle orchestration & polling** (log-grepping for Terraform state, 1-second DB polling loops in `WorkerSchedulerController`).
-5. **Outdated frontend & Node/Python tooling** (CRA 4, React 17, MUI v5-beta, `axios` 0.21, `consign`).
+5. **MLOps & real-time observability** (`predictor` hardcoded `MODEL_DIR` and missing `/health`/`/model/info` + IBM `ice` training data; real-time SSE/WebSocket log & benchmark progress streaming).
 
 ---
 
@@ -28,7 +36,7 @@ Each initiative below is broken into self-contained **Agent Tasks** with:
 ## 3. Phase 1 — Critical Bug Fixes & Correctness (`P0`)
 
 ### 3.1 Fix Broken Knex Migration Syntax
-- **Problem**: [`src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js`](../src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js) contains a stray character `s` on line 4 (`});s`), causing `SyntaxError` during `knex migrate:latest` on fresh deployments.
+- **Problem**: [`src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js`](../src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js) still contains a stray character `s` on line 4 (`});s`), causing `SyntaxError` during `knex migrate:latest` on fresh deployments.
 - **Target Files**:
   - `src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js`
 - **Implementation Spec**:
@@ -37,39 +45,35 @@ Each initiative below is broken into self-contained **Agent Tasks** with:
 - **Acceptance Criteria**:
   - `node -c src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js` exits with code `0`.
 
-### 3.2 Fix Shared-Object Mutation, Empty-Worker Crash & Off-by-One in `WorkerSchedulerController`
+### 3.2 Fix Empty-Worker Crash, Timeout Off-by-One & Producer Reuse in `WorkerSchedulerController`
 - **Problem**: In [`src/backend/src/controllers/WorkerSchedulerController.js`](../src/backend/src/controllers/WorkerSchedulerController.js):
-  1. If `getActiveWorkers()` returns `[]`, `workers[restPosition].requests += requestBucket` throws `TypeError` (lines 29–30).
-  2. `workers.forEach(async worker => { const tempPar = parameters; tempPar.requests = worker.requests; ... })` mutates the same `parameters` reference across all iterations (lines 36–45).
-  3. On timeout (`maxTentative === 0`), `for (let index = 1; index < difference; index++)` pushes `difference - 1` items instead of `difference` (line 65).
-  4. `produce()` creates and disconnects a new `Kafka` client/producer on every message instead of reusing a persistent producer.
+  1. If `getActiveWorkers()` returns `[]`, `workers[restPosition].requests += requestBucket` (line 33) throws `TypeError`.
+  2. On timeout (`maxTentative === 0`), `for (let index = 1; index < difference; index++)` (line 69) pushes `difference - 1` items instead of `difference`.
+  3. `produce()` creates and disconnects a new `Kafka` client/producer on every message instead of reusing a persistent producer.
 - **Target Files**:
   - `src/backend/src/controllers/WorkerSchedulerController.js`
 - **Implementation Spec**:
   1. Guard `if (workers.length === 0) return reject(new Error('No active healthy workers available'));`.
-  2. Clone `parameters` per worker (`const tempPar = { ...parameters, requests: worker.requests };`) and use `Promise.all(workers.map(...))` instead of `forEach(async ...)`.
-  3. Fix the timeout loop bound to `for (let index = 0; index < difference; index++)`.
-  4. Initialize a singleton Kafka producer at module/controller scope with reconnect handling.
+  2. Fix the timeout loop bound to `for (let index = 0; index < difference; index++)`.
+  3. Initialize a singleton Kafka producer at module/controller scope with reconnect handling.
 - **Acceptance Criteria**:
-  - Unit tests verify even/uneven request splitting, 0-worker rejection, isolated `requests` per worker payload, and exact `difference` count on timeout.
+  - Unit tests verify even/uneven request splitting, 0-worker rejection, and exact `difference` count on timeout.
 
-### 3.3 Fix `unprovision` `TF_VAR` Typo & Shell Parameter Handling in Orchestrator
-- **Problem**: In [`src/orchestrator/src/controllers/ScriptsController.js`](../src/orchestrator/src/controllers/ScriptsController.js):
-  - Line 110 builds `&TF_VAR_&${row}=${req.query[row]}&` (extra `&` inside variable name) during `unprovision`.
-  - Query parameters are concatenated into shell strings without validation, risking shell injection.
+### 3.3 Harden Shell Parameter Handling in Orchestrator
+- **Problem**: In [`src/orchestrator/src/controllers/ScriptsController.js`](../src/orchestrator/src/controllers/ScriptsController.js), query parameters are still concatenated into shell strings (`strParams`) without validation, risking shell injection or malformed `TF_VAR_` flags.
 - **Target Files**:
   - `src/orchestrator/src/controllers/ScriptsController.js`
   - `src/orchestrator/scripts/provision.sh`
   - `src/orchestrator/scripts/unprovision.sh`
 - **Implementation Spec**:
-  1. Fix `TF_VAR_${row}` in `unprovision`.
-  2. Validate `id` (numeric/UUID) and `usecase` (alphanumeric/slug, no `..` or `/`) and validate `req.query` keys against `/^[a-zA-Z0-9_]+$/` before passing as environment variables (`execFile` / `spawn` with `env` instead of raw shell string interpolation).
+  1. Validate `id` (numeric/UUID) and `usecase` (alphanumeric/slug, no `..` or `/`).
+  2. Validate `req.query` keys against `/^[a-zA-Z0-9_]+$/` before passing as `TF_VAR_<name>` environment variables via `execFile` / `spawn` `env` instead of raw shell string interpolation.
 - **Acceptance Criteria**:
   - Invalid `usecase` or `TF_VAR` keys return HTTP `400`.
-  - `unprovision` passes valid `TF_VAR_<name>` variables to Terraform.
+  - `provision` and `unprovision` pass valid `TF_VAR_<name>` variables safely to Terraform.
 
 ### 3.4 Fix Concurrency Race Condition in Halstead Metrics Extraction
-- **Problem**: [`src/backend/src/utils/metrics.js`](../src/backend/src/utils/metrics.js) stores `let allFilesContent = ''` at module scope, causing concurrent `GET /usecase/:id/getMetrics` calls to corrupt each other's source code buffer.
+- **Problem**: [`src/backend/src/utils/metrics.js`](../src/backend/src/utils/metrics.js) stores `let allFilesContent = ''` at module scope (line 5), causing concurrent `GET /usecase/:id/getMetrics` calls to corrupt each other's source code buffer.
 - **Target Files**:
   - `src/backend/src/utils/metrics.js`
 - **Implementation Spec**:
@@ -82,18 +86,18 @@ Each initiative below is broken into self-contained **Agent Tasks** with:
 ## 4. Phase 2 — Security, Hygiene & Validation (`P1`)
 
 ### 4.1 Repository Hygiene & Secret Protection
-- **Problem**: Runtime data (`src/data/database/`, `src/data/logs/`, `src/gcp.json`) exists in the workspace tree, risking accidental credential or binary state exposure.
+- **Problem**: Runtime data (`src/data/database/`, `src/data/logs/`, `src/data/provisions/`, `src/gcp.json`) can accumulate in the workspace tree, risking accidental credential or binary state exposure.
 - **Target Files**:
   - `.gitignore`
-  - `src/.env.example` (create/verify)
+  - `src/.env-example`
 - **Implementation Spec**:
   1. Ensure `.gitignore` ignores `src/data/database/`, `src/data/logs/`, `src/data/provisions/`, `src/data/csvs/`, `src/data/jsons/`, `src/data/reports/`, `src/data/benchmarker/`, `*.pem`, `gcp.json`, and `.env`.
-  2. Provide `src/gcp.json.example` (alongside the existing `src/.env-example` and `src/.env.worker.example`) with placeholder values.
+  2. Provide `src/gcp.json.example` (alongside `src/.env-example` and `src/.env.worker.example`) with placeholder values.
 - **Acceptance Criteria**:
   - `git status` shows no untracked runtime data or credential files when running locally.
 
-### 4.2 API Input Validation & Authentication Layer
-- **Problem**: `backend`, `orchestrator`, and `benchmarker` have no active authentication (`makeCallbackList` in [`routes.js`](../src/backend/src/backend/api/v1/routes.js) is an unused stub), allow `cors({ origin: "*" })`, and lack request body/param validation despite `celebrate` being listed in `src/backend/package.json`.
+### 4.2 API Input Validation & CORS Hardening
+- **Problem**: While Nginx now enforces Basic Authentication at the edge, `backend` routes still lack request body/param validation despite `celebrate` being listed in `src/backend/package.json`, and services allow `cors({ origin: "*" })`.
 - **Target Files**:
   - `src/backend/src/backend/api/v1/routes.js`
   - `src/backend/src/config/middlewares.js`
@@ -101,11 +105,10 @@ Each initiative below is broken into self-contained **Agent Tasks** with:
   - `src/benchmarker/src/routes.js`
 - **Implementation Spec**:
   1. Add `celebrate`/`joi` validation schemas for all `POST`/`PUT` and `:id` routes in `backend`.
-  2. Add optional API-key or JWT/OIDC middleware (configurable via `AUTH_ENABLED=true|false`) to protect mutating endpoints and internal service-to-service calls (`orchestrator`, `benchmarker`).
-  3. Restrict CORS origins via `CORS_ORIGIN` environment variable (defaulting to `FRONTEND_URL`).
+  2. Restrict CORS origins via `CORS_ORIGIN` environment variable (defaulting to the configured frontend origin / `DOMAIN`).
 - **Acceptance Criteria**:
   - Malformed payloads return structured `400` JSON errors.
-  - When `AUTH_ENABLED=true`, unauthenticated requests return `401`.
+  - Cross-origin requests from unauthorized origins are rejected when `CORS_ORIGIN` is configured.
 
 ---
 
@@ -178,22 +181,22 @@ Each initiative below is broken into self-contained **Agent Tasks** with:
 
 ---
 
-## 7. Phase 5 — MLOps, Multi-Cloud Parity & Frontend Modernization (`P2–P3`)
+## 7. Phase 5 — MLOps & Real-Time Observability (`P2–P3`)
 
-### 7.1 Predictor MLOps & IBM Code Engine Support (`P2`)
-- **Problem**: [`src/predictor/src/main.py`](../src/predictor/src/main.py) hardcodes `best_results_path` to `/model/best_results/Halstead_20251117_232305-opt_False-opt_ep_5-train_ep_100/` and lacks `/health` and `/model/info` endpoints; [`src/frontend/src/pages/Prediction/Index.js`](../src/frontend/src/pages/Prediction/Index.js) hardcodes `["lambda", "gcf", "azf", "afc"]`, omitting IBM (`ice`).
+### 7.1 Predictor MLOps & IBM Code Engine Model Retraining (`P2`)
+- **Problem**: [`src/predictor/src/main.py`](../src/predictor/src/main.py) hardcodes `best_results_path` to `/model/best_results/Halstead_20251117_232305-opt_False-opt_ep_5-train_ep_100/` and lacks `/health` and `/model/info` endpoints. While the frontend (`Prediction/Index.js`) now loads providers dynamically, the trained ML artifacts do not yet include IBM Code Engine (`ice`) or the latest updated runtimes (Node.js 20/24, Python 3.12).
 - **Target Files**:
   - `src/predictor/src/main.py`
-  - `src/frontend/src/pages/Prediction/Index.js`
 - **Implementation Spec**:
   1. Parameterize `MODEL_DIR` via environment variable, add `GET /health` and `GET /model/info` (exposing supported providers, input levels, and model version), and return clear `400` errors for unseen categorical labels instead of unhandled `ValueError` from `LabelEncoder`.
-  2. Add a dataset export script from PostgreSQL (`tb_benchmark_execution` + Halsteader) to streamline retraining with new providers (e.g., IBM Code Engine `ice`) and runtimes (Python, Go).
+  2. Add a dataset export script from PostgreSQL (`tb_benchmark_execution` + Halsteader) to streamline retraining with new providers (e.g., IBM Code Engine `ice`) and updated runtimes.
 
-### 7.2 Frontend Stack Upgrade & Real-Time Streaming (`P3`)
-- **Problem**: `src/frontend` uses `react-scripts` 4.0.0, React 17, `@material-ui/core` v5.0.0-beta.4, `react-router-dom` v6.0.0-beta.4, and `axios` 0.21.4.
+### 7.2 Real-Time Log & Benchmark Progress Streaming (`P3`)
+- **Problem**: The frontend currently relies on periodic polling to display Terraform provisioning logs and benchmark execution progress.
 - **Target Files**:
-  - `src/frontend/package.json`
+  - `src/orchestrator/src/`
+  - `src/backend/src/`
   - `src/frontend/src/`
 - **Implementation Spec**:
-  1. Migrate build tooling from `react-scripts` 4 to Vite, upgrade React to 18, MUI to stable `@mui/material` v5/v6, `react-router-dom` to stable v6, and `axios` to v1.x.
-  2. Add Server-Sent Events (SSE) or WebSocket streaming for live benchmark progress and Terraform provisioning logs.
+  1. Add Server-Sent Events (SSE) or WebSocket streaming for live Terraform provisioning/unprovisioning logs and benchmark execution progress.
+  2. Update `src/frontend` views to consume live streams with automatic fallback to polling when disconnected.

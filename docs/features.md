@@ -16,7 +16,7 @@ Defined in [`src/docker-compose.yaml`](../src/docker-compose.yaml) and [`src/doc
 | **Frontend** | React 18, Vite 6, Material-UI v5, ApexCharts 4, Ace Editor | Internal `3000` | Web dashboard (Orama++ UI, orange theme, collapsible sidebar, `AUTH_USERS` login sending `Basic` auth headers) for managing providers, use cases, benchmarks, workers, factorial designs, and ML predictions using relative proxy paths. |
 | **Backend** | Node.js, Express, Knex.js, KafkaJS, Swagger Autogen | Internal `3001` | Core REST API (`/backend/api/v1`), PostgreSQL persistence, Kafka producer/consumer, statistical analysis, and internal service coordination via Docker DNS. |
 | **Database** | PostgreSQL 13 (`postgres:13-alpine`) | `5432` | Relational and JSON/JSONB persistence (`tb_provider`, `tb_usecase`, `tb_benchmark`, `tb_benchmark_execution`, `tb_benchmark_execution_partial_result`, `tb_factorial_design`, `tb_worker`). |
-| **Orchestrator** | Node.js, Express, Terraform CLI, Shell scripts | Internal `3200` | Packages FaaS artifacts (`.zip`), runs `terraform init/apply/destroy`, parses logs for status, and extracts Terraform output URLs. |
+| **Orchestrator** | Node.js, Express, Terraform CLI (`1.17.3`), Shell scripts | Internal `3200` | Packages FaaS artifacts (`.zip`), runs `terraform init -upgrade` / `apply` / `destroy`, parses logs for status, and extracts Terraform output URLs. |
 | **Benchmarker** | Node.js, Express, Apache JMeter | Internal `3100` | Standalone/local JMeter execution and HTML/CSV report generation service. |
 | **Benchmarker Worker** | Node.js, KafkaJS, Apache JMeter | N/A (Kafka) | Distributed worker node (can run locally via Docker DNS or remotely via `docker-compose-worker.yaml`) that sends heartbeats and executes JMeter slices from Kafka topics. |
 | **Kafka** | Apache Kafka 3.7.0 (KRaft mode) | `9092` / `9093` / `9094` | Dual-listener message broker (`INTERNAL://kafka:9092` for local containers, `EXTERNAL://:9094` for remote workers) handling `WorkersHealth`, job dispatch, and partial results. |
@@ -46,19 +46,26 @@ Managed via Knex migrations in [`src/backend/src/database/migrations/`](../src/b
 - **Pricing Metadata**: Providers store region/tier-specific pricing (`costs` JSONB column) managed via an interactive pricing editor in the Provider form and used by the Frontend Code Prediction view to estimate monetary cost per invocation batch.
 
 ### 3.2 Use-Case Management & Infrastructure Orchestration
-- **28 Pre-built Use Cases** in [`src/use-cases/`](../src/use-cases/):
-  - **Calculators (5)**: `lambdacalc`, `gcfcalc`, `azfcalc`, `alicalc`, `icecalc`.
-  - **Database APIs (5)**: `lambda2dynamodb`, `gcf2firestore`, `azf2cosmosdb`, `ali2tablestore`, `ice2cloudant`.
-  - **Object Storage APIs (5)**: `lambda2s3`, `gcf2gcstorage`, `azf2blobstorage`, `ali2oss`, `ice2cos`.
-  - **Genetic Sequence Aligners (13)**: Hirschberg sequence alignment across FaaS and IaaS flavors (`lambdaaligner`, `ec2aligner`, `gcfaligner`, `gcaligner`, `azfaligner`, `azurealigner`, `icealigner`, plus `n2f*` variants).
+- **29 Pre-built Use Cases** in [`src/use-cases/`](../src/use-cases/):
+  - **Calculators (5)**: `lambdacalc`, `gcfcalc`, `azfcalc`, `afccalc`, `icecalc`.
+  - **Database APIs (5)**: `lambda2dynamodb`, `gcf2firestore`, `azf2cosmosdb`, `afc2tablestore`, `ice2cloudant`.
+  - **Object Storage APIs (5)**: `lambda2s3`, `gcf2gcstorage`, `azf2blobstorage`, `afc2oss`, `ice2cos`.
+  - **Genetic Sequence Aligners (14)**: Hirschberg sequence alignment across FaaS and IaaS flavors (`lambdaaligner`, `ec2aligner`, `gcfaligner`, `gcaligner`, `azfaligner`, `azurealigner`, `afcaligner`, `icealigner`, plus `n2f*` variants).
 - **Automated Provisioning & Deprovisioning**:
-  - Orchestrator endpoints (`/provision/:id/:usecase`, `/unprovision/:id/:usecase`, `/status/:id/:usecase`, `/urls/:id/:usecase`, `/getlog/:id/:usecase/:type`) in [`ScriptsController.js`](../src/orchestrator/src/controllers/ScriptsController.js) and [`LogController.js`](../src/orchestrator/src/controllers/LogController.js).
-  - [`provision.sh`](../src/orchestrator/scripts/provision.sh) zips FaaS source directories, injects cloud credentials (`AWS_*`, `AZURE_*`, `GCP_*`, `ALICLOUD_*`, `IBMCLOUD_API_KEY`) and `TF_VAR_*` parameters, runs `terraform init` and `terraform apply -auto-approve`, and writes logs to `/logs/{id}/{usecase}/provision.log`.
+  - Orchestrator endpoints (`/provision/:id/:usecase`, `/unprovision/:id/:usecase`, `/clear-provision/:id/:usecase`, `/status/:id/:usecase`, `/urls/:id/:usecase`, `/getlog/:id/:usecase/:type`) in [`ScriptsController.js`](../src/orchestrator/src/controllers/ScriptsController.js) and [`LogController.js`](../src/orchestrator/src/controllers/LogController.js).
+  - [`provision.sh`](../src/orchestrator/scripts/provision.sh) zips FaaS source directories, injects cloud credentials (`AWS_*`, `AZURE_*`, `GCP_*`, `ALICLOUD_*`, `IBMCLOUD_API_KEY`) and `TF_VAR_*` parameters, runs `terraform init -upgrade` and `terraform apply -auto-approve`, and writes logs to `/logs/{id}/{usecase}/provision.log`.
+  - [`unprovision.sh`](../src/orchestrator/scripts/unprovision.sh) destroys cloud resources and automatically cleans `.terraform/providers` to prevent unbounded disk growth. [`clearProvision.sh`](../src/orchestrator/scripts/clearProvision.sh) removes local `/provisions/{id}/{usecase}` and `/logs/{id}/{usecase}` artifacts and resets `urls` and lifecycle timestamps in `tb_usecase`.
+  - Blueprints target modern FaaS runtimes and hosting models across all 5 providers:
+    - **AWS**: `nodejs24.x` (including `@aws-sdk/client-s3` in `lambda2s3`) and `python3.14`.
+    - **GCP**: Cloud Functions 2nd Gen (`google_cloudfunctions2_function` on Cloud Run with `google_cloud_run_service_iam_member`, `nodejs24` / `python313`, `Mi` memory units, `max_instance_count` capped at `100`, and `force_destroy = true` on storage buckets).
+    - **Azure**: Flex Consumption (`sku_name = "FC1"`, `azurerm_function_app_flex_consumption`) with Node.js `22` (`azfcalc`, `azf2blobstorage`, `azf2cosmosdb`) and Python `3.12` (`azfaligner`, supporting `512MB`, `2048MB`, `4096MB` instances), workspace-based Application Insights (`azurerm_log_analytics_workspace`), and OneDeploy (`/api/publish?RemoteBuild=true`) via `terraform_data.deploy-zip` with Entra ID Bearer fallback.
+    - **Alibaba / IBM**: Alibaba Function Compute v3 (`alicloud_fcv3_function`, `nodejs20` / `python3.12`, SLS logging enabled, `force_destroy = true` on OSS buckets, Singapore `ap-southeast-1` seeded instead of retired `ap-southeast-2`, and `?id=` item lookup in `afc2oss` and `afc2tablestore`), IBM Code Engine (`nodejs-24`, `?id=` item lookup in `ice2cloudant`, and full memory/input-level seed parity for `icealigner`).
   - [`getStatus.sh`](../src/orchestrator/scripts/getStatus.sh) parses Terraform logs into 7 states (`0` Not provisioned through `6` Error on unprovision).
 - **Static Code Metrics Extraction**:
   - `GET /backend/api/v1/usecase/:id/getMetrics` ([`UseCaseController.js`](../src/backend/src/controllers/UseCaseController.js)) reads all non-`.pyc` files under `use-cases/{acronym}/faas`, sends them to Halsteader (`/analyze`), and exports a downloadable JSON file under `/jsons/`.
 
-- **Use-Case UI & Validation**: Multi-select filters (provider and provisioning status with Select All/Unselect All), error/log inspection modals, and a shared `JsonParametersEditor` ([`JsonParametersEditor.js`](../src/frontend/src/components/JsonParametersEditor.js)) with real-time JSON linting and formatting for both `parameters` and `urls` fields.
+- **Use-Case UI & Validation**: Multi-select filters (provider and provisioning status including `Provisioned`, `Running`, `Error`, and `Unprovisioned` with Select All/Unselect All), terminal log (`outlineTerminal`) and error inspection modals, single-line endpoint URL chips, auto-closing row action menus, **Clear Provision** with a cloud-cost warning confirmation dialog, and a shared `JsonParametersEditor` ([`JsonParametersEditor.js`](../src/frontend/src/components/JsonParametersEditor.js)) with real-time JSON linting and formatting for both `parameters` and `urls` fields.
+- **Listing Guidance & Empty States**: Contextual `(i)` info modals in [`PageTitle.js`](../src/frontend/src/components/PageTitle.js) explaining purpose and available operations on all listing pages and Code Prediction, plus filter-aware empty-state messages in [`SearchNotFound.js`](../src/frontend/src/components/SearchNotFound.js).
 
 ### 3.3 Distributed Benchmarking & Worker Scheduling
 - **Benchmark Configuration & Execution**:

@@ -81,8 +81,8 @@ To use this framework it is necessary to have accounts in the providers that you
       - Obtain SUBSCRIPTION_ID, TENANT_ID, CLIENT_ID and CLIENT_SECRET keys
 
   - Alibaba
-    - **Permisions:**  
-      - AliyunRAMFullAccess, AliyunLogFullAccess, AliyunFCFullAccess, AliyunOSSFullAccess, AliyunVPCFullAccess, AliyunOTSFullAccess
+    - **Permissions:**  
+      - `AliyunFCFullAccess`, `AliyunOSSFullAccess`, `AliyunLogFullAccess` (required for SLS logging in Function Compute v3 blueprints), `AliyunOTSFullAccess` (for TableStore), and `AliyunVPCFullAccess` (if provisioning VPC/IaaS blueprints). `AliyunRAMFullAccess` is **not** required for the FaaS blueprints (`afccalc`, `afc2oss`, `afc2tablestore`).
     - **Credentials:**
       - Obtain the ALICLOUD_ACCESS_KEY and ALICLOUD_SECRET_KEY
 
@@ -117,7 +117,7 @@ To use this framework it is necessary to have accounts in the providers that you
   - (required) KAFKA_BROKER_PORT=9092
   - (required) KAFKA_CONTROLLER_PORT=9093
   - (required) KAFKA_EXTERNAL_PORT=9094
-  - (optional) TERRAFORM_VERSION=1.3.7
+  - (optional) TERRAFORM_VERSION=1.17.3
   - (optional) AUTH_USERS=`[comma-separated user:pass pairs, e.g. admin:orama,user2:secret]`
   - (optional) ENABLE_SSL=`false` (set to `true` to enable automatic Let's Encrypt HTTPS and auto-renewal)
   - (conditional) DOMAIN=`[required when ENABLE_SSL=true, external domain/URL pointing to this server]`
@@ -168,123 +168,23 @@ All APIs are exposed exclusively through the Nginx gateway (default `http://loca
  
 ## Use cases
 
+Orama includes four cross-cloud use-case families covering FaaS, managed NoSQL databases, object storage, and compute-intensive scientific workloads. Detailed descriptions, API contracts, provider flows, parameters, and architecture diagrams are organized in dedicated documents under [`docs/usecases/`](docs/usecases/):
+
 ### 1. Calculators
+Stateless arithmetic FaaS functions (`a`, `b`, `operation`) deployed across AWS Lambda (`lambdacalc`), Google Cloud Functions Gen2 (`gcfcalc`), Azure Functions Flex Consumption (`azfcalc`), Alibaba Function Compute v3 (`afccalc`), and IBM Code Engine (`icecalc`).
+- Documentation & architecture diagrams: **[Calculator Use Cases (`docs/usecases/calculator.md`)](docs/usecases/calculator.md)**
 
-In this use case one function is provisioned that receives parameters: `a` ,`b` and `operation` and return the result.
-
-#### 1.1 Lambda calculator
-![lambdacalc](diagrams/usecases/lambda-calc.drawio.png)
-
-#### 1.2 Google Cloud Function calculator
-![lambdagcfcalc](diagrams/usecases/gcf-calc.drawio.png)
-
-#### 1.3 Microsoft Azure Function calculator
-![lambdagcfcalc](diagrams/usecases/azf-calc.drawio.png)
-
-#### 1.4 Alibaba Function Cloud calculator
-![lambdagcfcalc](diagrams/usecases/afc-calc.drawio.png)
-
-#### 1.5 IBM Code Engine calculator
-![icecalc](diagrams/usecases/icecalc.drawio.png)
-
-### 2. API for Database
-
-In this use case 3 functions are provisioned to interact with a noSQL table that is also provisioned together.
-
- - **POST Function:** 
-   - Performs the inclusion of a JSON sent in the body.
-
- - **GET function:** 
-   - Returns all items in the table.
-
- - **DELETE function:** 
-   - Receives the `id` parameter and removes the respective item in the table.
-
-#### 2.1 Lambda as API to DynamoDB
-![lambda2dynamodb](diagrams/usecases/lambda2dynamodb.drawio.png)
-
-DynamoDB Accepts `segment` and `totalSegments` parameters to move the segment pointer in the DynamoDB table.
-
-#### 2.2 GCF as API to Firestore
-![gcf2firestore](diagrams/usecases/gcf2firestore.drawio.png)
-
-#### 2.3 AZF as API to CosmosDB
-![azf2cosmosdb](diagrams/usecases/azf2cosmosdb.drawio.png)
-
-#### 2.4 AFC as API to TableStore (under construction)
-
-#### 2.5 IBM Code Engine as API to Cloudant
-![icecloudant](diagrams/usecases/iceCloudant.drawio.png)
+### 2. API for Database (API to DBaaS)
+Three-function CRUD APIs (`POST`, `GET`, `DELETE`) backed by managed NoSQL databases across AWS DynamoDB (`lambda2dynamodb`), Google Cloud Firestore (`gcf2firestore`), Azure Cosmos DB (`azf2cosmosdb`), Alibaba TableStore (`afc2tablestore`), and IBM Cloudant (`ice2cloudant`).
+- Documentation & architecture diagrams: **[API to DBaaS Use Cases (`docs/usecases/dbaas.md`)](docs/usecases/dbaas.md)**
 
 ### 3. API for Object Storage
-
-In this use case 3 functions are provisioned to interact with files inside a object storage bucket that is also provisioned together.
-
- - **POST Function:** 
-   - Performs the creation of a JSON file inside the bucket whose content is the body sent. Creates aleatory Ids for each create file.
-
- - **GET function:** 
-   - Returns a list Ids for each file present in the bucket. If parameter `id` is passed, them the content of respective file is returned.
-
- - **DELETE function:** 
-   - Receives the `id` parameter and removes the respective file in the bucket.
-
-#### 3.1 Lambda as API to S3
-
-![lambda2s3](diagrams/usecases/lambda2s3.drawio.png)
-
-#### 3.2 GCF as API to Google Cloud Storage
-![gcf2gstorage](diagrams/usecases/gcf2gstorage.drawio.png)
-
-#### 3.3 AZF as API to Azure Blob Storage
-![azf2blobstorage](diagrams/usecases/azf2blobstorage.drawio.png)
-
-#### 3.4 AFC as API to Alibaba Object Storage Service
-![afc2oss](diagrams/usecases/afc2oss.drawio.png)
-
-#### 3.5 IBM Code Engine as API to IBM Cloud Object Storage
-![ice2cos](diagrams/usecases/iceCOS.drawio.png)
+Three-function CRUD APIs (`POST`, `GET`, `DELETE`) backed by cloud object storage buckets across AWS S3 (`lambda2s3`), Google Cloud Storage (`gcf2gcstorage`), Azure Blob Storage (`azf2blobstorage`), Alibaba OSS (`afc2oss`), and IBM Cloud Object Storage (`ice2cos`).
+- Documentation & architecture diagrams: **[API to Object Storage Use Cases (`docs/usecases/object-storage.md`)](docs/usecases/object-storage.md)**
 
 ### 4. Genetic Sequence Aligner
-
-This use case is distributed in many others use cases. It can be deployed on IaaS and FaaS services of AWS EC2 and Lambda, Azure VM and Function, and GCP Cloud Compute and Function. This use case is compose by an application to align two genetic sequences using Hirshberg Algorithm. It is written in Python. There are many flavors of VMs and FaaS configurations as follow:
-
-- AWS:
-  - t3a.xlarge (x86)
-  - c5a.2xlarge (x86)
-  - c5a.4xlarge (x86)
-  - c5a.8xlarge (x86)
-  - t4g.xlarge (arm)
-  - c6g.2xlarge (arm)
-  - c6g.4xlarge (arm)
-  - c6g.8xlarge (arm)
-  - lambda-1.0GB
-  - lambda-1.5GB
-  - lambda-2.0GB
-  - lambda-2.5GB
-  - lambda-3.0GB
-- Azure\*:
-  - standard-d4s-v3 (x86)
-  - standard-d8s-v3 (x86)
-  - standard-d16s-v4 (x86)
-  - standard-d32s-v4 (x86)
-  - function
-  
-  \* For Azure is necessary to create a storage account, get the respective connection string and fill the parameter storageConnection in the benchmarks parameters.
-  
-- GCP:
-  - e2-standard-4  (x86)
-  - e2-highcpu-8  (x86)
-  - e2-highcpu-16 (x86)
-  - e2-highcpu-32 (x86)
-  - gcf-0.5GB
-  - gcf-1.0GB
-  - gcf-2.0GB
-  - gcf-4.0GB
-- IBM\*\*:
-  - ice-1vcpu-4GB (Code Engine Function)
-
-  \*\* The IBM flavor (`icealigner`) runs on IBM Code Engine Functions (not Lambda) and is written in Node.js, since `nodejs-24` is the only managed function runtime available. It currently runs with a reduced volume (same sequences, 3 repetitions, concurrences 1/5/10). See [src/use-cases/icealigner/README.md](src/use-cases/icealigner/README.md).
+Compute-intensive DNA sequence alignment using Hirschberg's algorithm (SARS-CoV-2 spike gene sequences), implemented across FaaS and IaaS flavors on AWS (`lambdaaligner`, `ec2aligner`), GCP (`gcfaligner`, `gcaligner`), Azure (`azfaligner`, `azurealigner`), Alibaba Cloud (`afcaligner`), and IBM Cloud (`icealigner`).
+- Documentation, parameters & provider comparison: **[Genetic Sequence Aligner Use Cases (`docs/usecases/genetic-aligner.md`)](docs/usecases/genetic-aligner.md)**
 
 ## Predictor
 
