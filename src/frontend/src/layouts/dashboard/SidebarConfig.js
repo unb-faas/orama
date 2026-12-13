@@ -7,6 +7,7 @@ import percentIcon from '@iconify/icons-bi/percent';
 import hammerIcon from '@iconify/icons-bi/hammer';
 import dingtalkIcon from '@iconify/icons-ant-design/dingtalk';
 import layersFill from '@iconify/icons-eva/layers-fill';
+import autoFixHighIcon from '@iconify/icons-ic/baseline-auto-fix-high';
 
 // ----------------------------------------------------------------------
 
@@ -47,6 +48,11 @@ const sidebarConfig = [
     title: 'factorial designs',
     path: '/dashboard/factorialDesigns',
     icon: getIcon(percentIcon)
+  },
+  {
+    title: 'training',
+    path: '/dashboard/training',
+    icon: getIcon(autoFixHighIcon)
   },
   {
     title: 'code prediction',

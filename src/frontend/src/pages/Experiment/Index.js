@@ -11,6 +11,7 @@ import searchFill from '@iconify/icons-eva/search-fill';
 import closeFill from '@iconify/icons-eva/close-fill';
 import moreVerticalFill from '@iconify/icons-eva/more-vertical-fill';
 import arrowForwardOutline from '@iconify/icons-eva/arrow-forward-outline';
+import codeOutline from '@iconify/icons-eva/code-outline';
 import {
   Box,
   Button,
@@ -43,6 +44,8 @@ import ViewModeToggle, { useViewMode } from '../../components/ViewModeToggle';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { api } from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
+import { downloadExperimentSeed } from '../../utils/seedGenerator';
+import { computeExperimentEstimate, formatUsd } from '../../utils/experimentEstimates';
 
 const STATUS_COLOR = {
   running: 'info',
@@ -131,6 +134,18 @@ const Experiments = (props) => {
       loadExperiments();
     } catch (e) {
       props.showMessageError(`Failed to start experiment: ${e}`);
+    }
+  };
+
+  const handleGenerateSeed = async (exp) => {
+    setMenuAnchor({ el: null, exp: null });
+    try {
+      const res = await api.get(`experiment/${exp.id}`);
+      const fullExp = res?.data || exp;
+      downloadExperimentSeed(fullExp);
+      props.showMessageSuccess('Experiment seed generated successfully.');
+    } catch (err) {
+      props.showMessageError(`Failed to generate seed: ${err.message}`);
     }
   };
 
@@ -265,6 +280,7 @@ const Experiments = (props) => {
                     <TableCell>Id</TableCell>
                     <TableCell>Name</TableCell>
                     <TableCell>Benchmarks</TableCell>
+                    <TableCell>Requests / Est. Cost</TableCell>
                     <TableCell>Reprovision</TableCell>
                     <TableCell>Rounds</TableCell>
                     <TableCell>Latest Status</TableCell>
@@ -287,6 +303,12 @@ const Experiments = (props) => {
                       const latest = exp.latest_run;
                       const providers = Array.from(
                         new Set((exp.items || []).map((i) => i.provider_acronym))
+                      );
+                      const expEst = computeExperimentEstimate(
+                        exp.items || [],
+                        exp.default_overrides || {},
+                        exp.reprovision_between_repetitions,
+                        1000
                       );
                       return (
                         <TableRow key={exp.id} hover>
@@ -318,6 +340,28 @@ const Experiments = (props) => {
                                 <Chip key={p} size="small" variant="outlined" label={p.toUpperCase()} />
                               ))}
                             </Box>
+                          </TableCell>
+                          <TableCell>
+                            <Stack spacing={0.5} alignItems="flex-start">
+                              <Tooltip
+                                title={`Benchmark: ${expEst.benchmarkRequests.toLocaleString()} + Warmup: ${expEst.warmupRequests.toLocaleString()}`}
+                              >
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  color="info"
+                                  label={`${expEst.totalRequests.toLocaleString()} reqs`}
+                                />
+                              </Tooltip>
+                              <Tooltip title="Estimated cost assuming 1,000 ms avg duration per request and provider region pricing">
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  color="success"
+                                  label={expEst.hasCostEstimate ? `~${formatUsd(expEst.totalCost)}` : 'N/A'}
+                                />
+                              </Tooltip>
+                            </Stack>
                           </TableCell>
                           <TableCell>
                             <Chip
@@ -415,7 +459,7 @@ const Experiments = (props) => {
                                 color={Number(exp.reprovision_between_repetitions) === 1 ? 'warning' : 'default'}
                                 label={
                                   Number(exp.reprovision_between_repetitions) === 1
-                                    ? 'Reprovision'
+                                    ? 'With Reprovision'
                                     : 'Single provision'
                                 }
                               />
@@ -447,6 +491,40 @@ const Experiments = (props) => {
                             </Box>
                             <Stack direction="row" spacing={1} alignItems="center" mb={2} flexWrap="wrap">
                               <Chip size="small" variant="outlined" label={`${exp.rounds_count || 0} rounds`} />
+                              {(() => {
+                                const cardEst = computeExperimentEstimate(
+                                  orderedItems,
+                                  exp.default_overrides || {},
+                                  exp.reprovision_between_repetitions,
+                                  1000
+                                );
+                                return (
+                                  <>
+                                    <Tooltip
+                                      title={`Benchmark: ${cardEst.benchmarkRequests.toLocaleString()} + Warmup: ${cardEst.warmupRequests.toLocaleString()}`}
+                                    >
+                                      <Chip
+                                        size="small"
+                                        variant="outlined"
+                                        color="info"
+                                        label={`${cardEst.totalRequests.toLocaleString()} reqs`}
+                                      />
+                                    </Tooltip>
+                                    <Tooltip title="Estimated cost assuming 1,000 ms avg duration per request and provider region pricing">
+                                      <Chip
+                                        size="small"
+                                        variant="outlined"
+                                        color="success"
+                                        label={
+                                          cardEst.hasCostEstimate
+                                            ? `Est. ${formatUsd(cardEst.totalCost)}`
+                                            : 'Cost N/A'
+                                        }
+                                      />
+                                    </Tooltip>
+                                  </>
+                                );
+                              })()}
                               {latest ? (
                                 <Chip
                                   size="small"
@@ -491,25 +569,12 @@ const Experiments = (props) => {
                               >
                                 Compare
                               </Button>
-                              <Button
+                              <IconButton
                                 size="small"
-                                variant="outlined"
-                                color="primary"
-                                component={RouterLink}
-                                to={`/dashboard/experiments/${exp.id}`}
-                                startIcon={<Icon icon={editFill} />}
+                                onClick={(e) => setMenuAnchor({ el: e.currentTarget, exp })}
                               >
-                                Edit
-                              </Button>
-                              <Button
-                                size="small"
-                                variant="outlined"
-                                color="error"
-                                startIcon={<Icon icon={trash2Outline} />}
-                                onClick={() => handleDelete(exp)}
-                              >
-                                Delete
-                              </Button>
+                                <Icon icon={moreVerticalFill} />
+                              </IconButton>
                             </Stack>
                           </CardContent>
                         </Card>
@@ -550,6 +615,14 @@ const Experiments = (props) => {
             <Icon icon={editFill} width={20} height={20} />
           </ListItemIcon>
           <ListItemText>Edit</ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={() => menuAnchor.exp && handleGenerateSeed(menuAnchor.exp)}
+        >
+          <ListItemIcon>
+            <Icon icon={codeOutline} width={20} height={20} />
+          </ListItemIcon>
+          <ListItemText>Generate Seed (.js)</ListItemText>
         </MenuItem>
         <MenuItem
           sx={{ color: 'error.main' }}

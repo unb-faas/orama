@@ -11,13 +11,14 @@ Several previously identified architectural and feature gaps have already been r
 - **Frontend Tooling & UX Modernization**: Migrated `src/frontend` from CRA 4 to **Vite**, upgraded `@mui/material` to `^5.16.7` and `axios` to `^1.7.9`, made Code Prediction providers dynamic from the database, and improved Cost Estimation, Factorial Design, Benchmark Comparison, and Use Case management UX.
 - **Phase 2 (`P1`) Security, Hygiene & Validation**: Hardened `.gitignore` for runtime/secret artifacts, added `src/gcp.json.example`, added `celebrate`/`Joi` validation schemas across all `POST`/`PUT`/`:id` routes in `backend` (with `errors()` registered after routes), and restricted CORS via `CORS_ORIGIN` / `DOMAIN` across `backend`, `orchestrator`, and `benchmarker`.
 - **Use-Case Documentation**: Organized detailed per-category documentation and architecture diagrams under [`docs/usecases/`](usecases/).
+- **AI Training, Multi-Model Prediction & GPU Opt-In**: Added the **Training** module (`Dense`, `LSTM`, `BLSTM`, `Random Forest`) with dataset composition from accumulated benchmark executions + Halstead metrics or CSV uploads, K-Fold Boxplot & Critical Difference analysis, live epoch-by-epoch logs, active model hot-swapping (`GET /model/info`, `POST /reload_model`), Multi-Model Prediction Comparison, IBM Cloud cost seeding, manageable **Use Case Types** and **Input Levels**, and opt-in NVIDIA GPU acceleration via `src/docker-compose.gpu.yaml`.
 
 ### Remaining Technical Debt
 1. **Remaining `P0` correctness bugs** (broken Knex migration syntax `});s`, empty-worker crash and timeout off-by-one in `WorkerSchedulerController`, race condition in Halstead file reading).
 2. **Lack of automated testing and CI/CD** (no backend/frontend/Python test suites).
 3. **Remaining security & validation gaps** (raw shell string interpolation in `orchestrator`, missing `celebrate`/`joi` schema validation in `backend`, wildcard CORS, runtime/DB artifact hygiene).
 4. **Brittle orchestration & polling** (log-grepping for Terraform state, 1-second DB polling loops in `WorkerSchedulerController`).
-5. **MLOps & real-time observability** (`predictor` hardcoded `MODEL_DIR` and missing `/health`/`/model/info` + IBM `ice` training data; real-time SSE/WebSocket log & benchmark progress streaming).
+5. **Real-time observability** (SSE/WebSocket streaming for Terraform logs and benchmark execution progress).
 
 ---
 
@@ -120,13 +121,8 @@ Both Phase 2 (`4.1`–`4.2`) items have been implemented and verified:
 
 ## 7. Phase 5 — MLOps & Real-Time Observability (`P2–P3`)
 
-### 7.1 Predictor MLOps & IBM Code Engine Model Retraining (`P2`)
-- **Problem**: [`src/predictor/src/main.py`](../src/predictor/src/main.py) hardcodes `best_results_path` to `/model/best_results/Halstead_20251117_232305-opt_False-opt_ep_5-train_ep_100/` and lacks `/health` and `/model/info` endpoints. While the frontend (`Prediction/Index.js`) now loads providers dynamically, the trained ML artifacts do not yet include IBM Code Engine (`ice`) or the latest updated runtimes (Node.js 20/24, Python 3.12).
-- **Target Files**:
-  - `src/predictor/src/main.py`
-- **Implementation Spec**:
-  1. Parameterize `MODEL_DIR` via environment variable, add `GET /health` and `GET /model/info` (exposing supported providers, input levels, and model version), and return clear `400` errors for unseen categorical labels instead of unhandled `ValueError` from `LabelEncoder`.
-  2. Add a dataset export script from PostgreSQL (`tb_benchmark_execution` + Halsteader) to streamline retraining with new providers (e.g., IBM Code Engine `ice`) and updated runtimes.
+### 7.1 Predictor MLOps & Dynamic Model Retraining (`P2`) — *Completed*
+- **Summary**: `src/predictor/src/main.py` now supports `GET /health`, `GET /model/info` (reporting `gpu_enabled`, `compute_devices`, `supported_providers`, `supported_input_levels`, `artifact_dir`, and `model_file`), `POST /reload_model`, `POST /train`, `POST /predict_duration_multi`, and clear `400` validation errors. Users can train `Dense`, `LSTM`, `BLSTM`, and `Random Forest` models from PostgreSQL benchmark executions + Halstead metrics or CSV uploads via the **Training** UI, and IBM Cloud (`ice`) provider costs are seeded for cost prediction.
 
 ### 7.2 Real-Time Log & Benchmark Progress Streaming (`P3`)
 - **Problem**: The frontend currently relies on periodic polling to display Terraform provisioning logs and benchmark execution progress.

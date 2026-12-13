@@ -6,6 +6,7 @@ import { Icon } from '@iconify/react';
 import plusFill from '@iconify/icons-eva/plus-fill';
 import trash2Outline from '@iconify/icons-eva/trash-2-outline';
 import flashFill from '@iconify/icons-eva/flash-fill';
+import downloadOutline from '@iconify/icons-eva/download-outline';
 import {
   Alert,
   Box,
@@ -33,11 +34,13 @@ import {
   Tooltip,
   Typography
 } from '@mui/material';
+import { LoadingButton } from '@mui/lab';
 import AceEditor from 'react-ace';
 import 'ace-builds/src-noconflict/mode-javascript';
 import 'ace-builds/src-noconflict/theme-monokai';
 import Page from '../../components/Page';
 import PageTitle from '../../components/PageTitle';
+import PredictorModelDialog from '../../components/PredictorModelDialog';
 import { BaseOptionChart } from '../../components/charts';
 import { api } from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
@@ -92,7 +95,57 @@ const CodePrediction = (props) => {
   const [memory, setMemory] = useState(128);
   const [selectedRegions, setSelectedRegions] = useState([]);
 
+  // Multi-model prediction comparison
+  const [availableModels, setAvailableModels] = useState([
+    {
+      key: 'default-blstm',
+      label: 'Default Pre-trained BLSTM',
+      artifact_dir: '/model/best_results/Halstead_20251117_232305-opt_False-opt_ep_5-train_ep_100/',
+      model_file: 'model_BLSTM.keras'
+    }
+  ]);
+  const [selectedCompareKeys, setSelectedCompareKeys] = useState([]);
+  const [comparingModels, setComparingModels] = useState(false);
+  const [compareResults, setCompareResults] = useState(null);
+  const [activeModelConfig, setActiveModelConfig] = useState(null);
+  const [openModelDialog, setOpenModelDialog] = useState(false);
+
   const debounceRef = useRef(null);
+
+  const loadActiveModelConfig = () => {
+    api.get('predictorConfig', 'backend')
+      .then((res) => setActiveModelConfig(res?.data || null))
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadActiveModelConfig();
+    api.list('training/run', 'backend', { size: 50 }).then((res) => {
+      const runs = res?.data?.data || [];
+      const list = [
+        {
+          key: 'default-blstm',
+          label: 'Default Pre-trained BLSTM',
+          artifact_dir: '/model/best_results/Halstead_20251117_232305-opt_False-opt_ep_5-train_ep_100/',
+          model_file: 'model_BLSTM.keras'
+        }
+      ];
+      runs
+        .filter((r) => r.status === 'finished' && r.results?.models)
+        .forEach((run) => {
+          Object.values(run.results.models).forEach((m) => {
+            if (!m.model_file) return;
+            list.push({
+              key: `run-${run.id}-${m.name}`,
+              label: `${m.name} (${run.name})`,
+              artifact_dir: run.artifact_dir || `/trained_runs/run_${run.id}`,
+              model_file: m.model_file
+            });
+          });
+        });
+      setAvailableModels(list);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     setProvidersLoading(true);
@@ -185,6 +238,76 @@ const CodePrediction = (props) => {
       props.showMessageError(`Prediction failed: ${err}`);
     } finally {
       setPredicting(false);
+    }
+  };
+
+  const handleDownloadComparisonJson = () => {
+    if (!compareResults || !compareResults.length) return;
+    const exportPayload = {
+      exported_at: new Date().toISOString(),
+      parameters: {
+        concurrency: Number(concurrency) || 1,
+        input_level: inputLevel
+      },
+      halstead_metrics: halsteadMetrics,
+      providers: providers.map((p) => ({
+        id: p.id,
+        name: p.name,
+        acronym: p.acronym,
+        predictor_key: getPredictionKey(p)
+      })),
+      comparisons: compareResults
+    };
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
+      type: 'application/json;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `model-prediction-comparison-${Date.now()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleRunModelComparison = async () => {
+    if (!halsteadMetrics) {
+      props.showMessageError('Type or analyze valid code first to run model comparison.');
+      return;
+    }
+    const chosenModels = availableModels.filter((m) => selectedCompareKeys.includes(m.key));
+    if (!chosenModels.length) {
+      props.showMessageError('Select at least one model to compare.');
+      return;
+    }
+    setComparingModels(true);
+    try {
+      const items = providers.map((p) => ({
+        success: 1,
+        concurrency: Number(concurrency) || 1,
+        provider: getPredictionKey(p),
+        input_level: inputLevel,
+        total_operands: halsteadMetrics.total_operands,
+        distinct_operands: halsteadMetrics.distinct_operands,
+        total_operators: halsteadMetrics.total_operators,
+        distinct_operators: halsteadMetrics.distinct_operators,
+        time: halsteadMetrics.time,
+        bugs: halsteadMetrics.bugs,
+        effort: halsteadMetrics.effort,
+        volume: halsteadMetrics.volume,
+        difficulty: halsteadMetrics.difficulty,
+        vocabulary: halsteadMetrics.vocabulary,
+        length: halsteadMetrics.length
+      }));
+      const resp = await api.post(
+        'predict_compare',
+        { models: chosenModels, items },
+        'predictor'
+      );
+      setCompareResults(resp?.data?.comparisons || []);
+    } catch (err) {
+      props.showMessageError(`Comparison failed: ${err?.message || err}`);
+    } finally {
+      setComparingModels(false);
     }
   };
 
@@ -383,14 +506,23 @@ const CodePrediction = (props) => {
           >
             Code Prediction
           </PageTitle>
-          <Button
-            variant="contained"
-            startIcon={predicting ? <CircularProgress size={16} color="inherit" /> : <Icon icon={flashFill} />}
-            disabled={predicting || providers.length === 0 || !code.trim()}
-            onClick={() => runPrediction(code, concurrency, inputLevel)}
-          >
-            {predicting ? 'Predicting...' : 'Run Prediction'}
-          </Button>
+          <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+            <Chip
+              color="info"
+              variant="outlined"
+              onClick={() => setOpenModelDialog(true)}
+              label={`Active Model: ${activeModelConfig?.model_label || activeModelConfig?.live?.model_file || 'Default BLSTM'}`}
+              sx={{ cursor: 'pointer', fontWeight: 600 }}
+            />
+            <Button
+              variant="contained"
+              startIcon={predicting ? <CircularProgress size={16} color="inherit" /> : <Icon icon={flashFill} />}
+              disabled={predicting || providers.length === 0 || !code.trim()}
+              onClick={() => runPrediction(code, concurrency, inputLevel)}
+            >
+              {predicting ? 'Predicting...' : 'Run Prediction'}
+            </Button>
+          </Stack>
         </Stack>
 
         <Grid container spacing={3}>
@@ -747,7 +879,178 @@ const CodePrediction = (props) => {
             </CardContent>
           </Card>
         </Box>
+
+        {/* Multi-Model Prediction Comparison */}
+        <Box mt={3}>
+          <Card>
+            <CardContent>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                justifyContent="space-between"
+                alignItems={{ sm: 'center' }}
+                spacing={2}
+                mb={2}
+              >
+                <Box>
+                  <Typography variant="h6">
+                    Multi-Model Prediction Comparison
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Select any composition of trained models to compare predicted execution durations (ms) side-by-side for the current code.
+                  </Typography>
+                </Box>
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disabled={selectedCompareKeys.length === availableModels.length}
+                    onClick={() => setSelectedCompareKeys(availableModels.map((m) => m.key))}
+                  >
+                    Select All
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    disabled={selectedCompareKeys.length === 0}
+                    onClick={() => setSelectedCompareKeys([])}
+                  >
+                    Unselect All
+                  </Button>
+                  <LoadingButton
+                    variant="contained"
+                    loading={comparingModels}
+                    disabled={!halsteadMetrics || selectedCompareKeys.length === 0}
+                    onClick={handleRunModelComparison}
+                    startIcon={<Icon icon={flashFill} />}
+                  >
+                    Compare Models ({selectedCompareKeys.length})
+                  </LoadingButton>
+                  {compareResults && compareResults.length > 0 && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<Icon icon={downloadOutline} />}
+                      onClick={handleDownloadComparisonJson}
+                    >
+                      Download JSON
+                    </Button>
+                  )}
+                </Stack>
+              </Stack>
+
+              <Stack direction="row" spacing={1} flexWrap="wrap" gap={0.75} mb={2.5}>
+                {availableModels.map((m) => {
+                  const active = selectedCompareKeys.includes(m.key);
+                  return (
+                    <Chip
+                      key={m.key}
+                      size="small"
+                      label={m.label}
+                      color={active ? 'primary' : 'default'}
+                      variant={active ? 'filled' : 'outlined'}
+                      onClick={() =>
+                        setSelectedCompareKeys((prev) =>
+                          active ? prev.filter((k) => k !== m.key) : [...prev, m.key]
+                        )
+                      }
+                    />
+                  );
+                })}
+              </Stack>
+
+              {compareResults && compareResults.length > 0 && (
+                <Grid container spacing={2.5}>
+                  <Grid item xs={12}>
+                    <ReactApexChart
+                      type="bar"
+                      height={Math.max(320, providers.length * Math.max(compareResults.length * 24, 56))}
+                      series={compareResults.map((c) => ({
+                        name: c.label,
+                        data: providers.map((p) => {
+                          const val = c.predictions?.[getPredictionKey(p)];
+                          return typeof val === 'number' ? Number(val.toFixed(2)) : 0;
+                        })
+                      }))}
+                      options={{
+                        chart: { toolbar: { show: true } },
+                        plotOptions: {
+                          bar: {
+                            horizontal: true,
+                            barHeight: '75%',
+                            borderRadius: 3
+                          }
+                        },
+                        dataLabels: { enabled: false },
+                        stroke: { show: true, width: 1, colors: ['#fff'] },
+                        xaxis: {
+                          categories: providers.map((p) => (p.acronym || p.name || '').toUpperCase()),
+                          title: { text: 'Predicted Duration (ms)' },
+                          labels: { formatter: (v) => `${Math.round(Number(v) || 0)} ms` }
+                        },
+                        tooltip: {
+                          shared: true,
+                          intersect: false,
+                          y: {
+                            formatter: (v) => (typeof v === 'number' && v > 0 ? `${v.toFixed(2)} ms` : 'N/A')
+                          }
+                        },
+                        legend: { position: 'top' }
+                      }}
+                    />
+                  </Grid>
+                  <Grid item xs={12}>
+                    <TableContainer component={Paper} variant="outlined">
+                      <Table size="small">
+                        <TableHead>
+                          <TableRow>
+                            <TableCell>Provider</TableCell>
+                            {compareResults.map((c) => (
+                              <TableCell key={c.label} align="right">
+                                {c.label}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        </TableHead>
+                        <TableBody>
+                          {providers.map((p) => {
+                            const key = getPredictionKey(p);
+                            return (
+                              <TableRow key={p.id} hover>
+                                <TableCell>
+                                  <strong>{(p.acronym || p.name || '').toUpperCase()}</strong>
+                                </TableCell>
+                                {compareResults.map((c) => {
+                                  const val = c.predictions?.[key];
+                                  return (
+                                    <TableCell key={c.label} align="right">
+                                      {typeof val === 'number' ? `${val.toFixed(2)} ms` : 'N/A'}
+                                    </TableCell>
+                                  );
+                                })}
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </TableContainer>
+                  </Grid>
+                </Grid>
+              )}
+            </CardContent>
+          </Card>
+        </Box>
       </Container>
+      <PredictorModelDialog
+        open={openModelDialog}
+        onClose={() => setOpenModelDialog(false)}
+        onUpdated={() => {
+          loadActiveModelConfig();
+          if (code.trim() && providers.length > 0) {
+            runPrediction(code, concurrency, inputLevel);
+          }
+        }}
+      />
     </Page>
   );
 };

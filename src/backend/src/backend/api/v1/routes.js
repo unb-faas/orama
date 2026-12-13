@@ -5,8 +5,25 @@
 
 const config = require("../../../config/environment");
 const express = require('express');
+const fs = require('fs');
+const multer = require('multer');
 const router = express.Router();
 const v = require('./validators');
+
+const uploadDir = '/datasets/uploads';
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const safeName = `${Date.now()}_${file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    cb(null, safeName);
+  }
+});
+const uploadCsv = multer({ storage });
 function makeCallbackList(list,keycloak,checkRoles){
   if (apiProtected){
     let new_list = [keycloak.protect(checkRoles)]
@@ -925,6 +942,303 @@ module.exports = (app) => {
         #swagger.responses[500] = { description: "Error on server" }
       */
     )
+
+  /*******************************************
+  *                   Training & ML Models
+  ********************************************/
+  router
+    .route(`/mlModel`)
+    .get(
+      app.controllers.TrainingController.listModels
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .post(
+      v.mlModelCreate,
+      app.controllers.TrainingController.createModel
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Created" }
+      */
+    );
+
+  router
+    .route(`/mlModel/:id`)
+    .put(
+      v.mlModelUpdate,
+      app.controllers.TrainingController.updateModel
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Updated" }
+      */
+    )
+    .delete(
+      v.idParam,
+      app.controllers.TrainingController.removeModel
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Deleted" }
+      */
+    );
+
+  router
+    .route(`/training/dataset-preview`)
+    .get(
+      app.controllers.TrainingController.getDatasetPreview
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    );
+
+  router
+    .route(`/training/run`)
+    .get(
+      app.controllers.TrainingController.listRuns
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .post(
+      uploadCsv.single('file'),
+      app.controllers.TrainingController.startRun
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Started" }
+      */
+    );
+
+  router
+    .route(`/training/run/:id`)
+    .get(
+      v.idParam,
+      app.controllers.TrainingController.getRun
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .delete(
+      v.idParam,
+      app.controllers.TrainingController.removeRun
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Deleted" }
+      */
+    );
+
+  router
+    .route(`/predictorConfig`)
+    .get(
+      app.controllers.TrainingController.getPredictorConfig
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .put(
+      v.predictorConfigUpdate,
+      app.controllers.TrainingController.setPredictorConfig
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Updated" }
+      */
+    );
+
+  /*******************************************
+  *                   UseCase Types
+  ********************************************/
+  router
+    .route(`/usecaseType`)
+    .get(
+      app.controllers.UseCaseTypeController.list
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .post(
+      v.usecaseTypeCreate,
+      app.controllers.UseCaseTypeController.create
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Created" }
+      */
+    );
+
+  router
+    .route(`/usecaseType/:id`)
+    .get(
+      v.idParam,
+      app.controllers.UseCaseTypeController.get
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .put(
+      v.usecaseTypeUpdate,
+      app.controllers.UseCaseTypeController.update
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Updated" }
+      */
+    )
+    .delete(
+      v.idParam,
+      app.controllers.UseCaseTypeController.remove
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Deleted" }
+      */
+    );
+
+  /*******************************************
+  *                   Input Levels
+  ********************************************/
+  router
+    .route(`/inputLevel`)
+    .get(
+      app.controllers.InputLevelController.list
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .post(
+      v.inputLevelCreate,
+      app.controllers.InputLevelController.create
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Created" }
+      */
+    );
+
+  router
+    .route(`/inputLevel/:id`)
+    .get(
+      v.idParam,
+      app.controllers.InputLevelController.get
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .put(
+      v.inputLevelUpdate,
+      app.controllers.InputLevelController.update
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Updated" }
+      */
+    )
+    .delete(
+      v.idParam,
+      app.controllers.InputLevelController.remove
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Deleted" }
+      */
+    );
+
+  /*******************************************
+  *                   UseCase Types
+  ********************************************/
+  router
+    .route(`/usecaseType`)
+    .get(
+      app.controllers.UseCaseTypeController.list
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .post(
+      v.usecaseTypeCreate,
+      app.controllers.UseCaseTypeController.create
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Created" }
+      */
+    );
+
+  router
+    .route(`/usecaseType/:id`)
+    .get(
+      v.idParam,
+      app.controllers.UseCaseTypeController.get
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .put(
+      v.usecaseTypeUpdate,
+      app.controllers.UseCaseTypeController.update
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Updated" }
+      */
+    )
+    .delete(
+      v.idParam,
+      app.controllers.UseCaseTypeController.remove
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['UseCase']
+        #swagger.responses[200] = { description: "Deleted" }
+      */
+    );
+
+  /*******************************************
+  *                   Input Levels
+  ********************************************/
+  router
+    .route(`/inputLevel`)
+    .get(
+      app.controllers.InputLevelController.list
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .post(
+      v.inputLevelCreate,
+      app.controllers.InputLevelController.create
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Created" }
+      */
+    );
+
+  router
+    .route(`/inputLevel/:id`)
+    .get(
+      v.idParam,
+      app.controllers.InputLevelController.get
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Successful" }
+      */
+    )
+    .put(
+      v.inputLevelUpdate,
+      app.controllers.InputLevelController.update
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Updated" }
+      */
+    )
+    .delete(
+      v.idParam,
+      app.controllers.InputLevelController.remove
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Benchmark']
+        #swagger.responses[200] = { description: "Deleted" }
+      */
+    );
 
   app.use(app.basePath, router);
 };

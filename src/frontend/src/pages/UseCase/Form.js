@@ -36,6 +36,8 @@ const UseCaseForm = (props)=> {
       id:null,
       name:'',
       acronym:'',
+      type:'other',
+      id_usecase_type:'',
       active:0,
       id_provider:'',
       provisionable:0,
@@ -43,6 +45,7 @@ const UseCaseForm = (props)=> {
       urls:'{}',
   })
   const [providers, setProviders] = useState([])
+  const [usecaseTypes, setUsecaseTypes] = useState([])
 
   const getProviders = () =>{
     const params = {size:100,active:1}
@@ -51,6 +54,12 @@ const UseCaseForm = (props)=> {
     }).catch(e=>{
         props.showMessageError(`Request failed ${e}`)
       })
+  }
+
+  const getUsecaseTypes = () =>{
+    api.list('usecaseType','backend',{size:100,active:1}).then(res=>{
+        setUsecaseTypes(res.data?.data || [])
+    }).catch(()=>{})
   }
 
   const getData = () =>{
@@ -65,6 +74,7 @@ const UseCaseForm = (props)=> {
 
   useEffect(() => {
     getProviders()
+    getUsecaseTypes()
     if (id){
         getData()
     }
@@ -106,6 +116,8 @@ const UseCaseForm = (props)=> {
         const payload = {
             name:data.name,
             acronym:data.acronym,
+            id_usecase_type: data.id_usecase_type ? Number(data.id_usecase_type) : null,
+            type:data.type || 'other',
             active:data.active,
             id_provider:data.id_provider,
             provisionable:data.provisionable,
@@ -184,6 +196,18 @@ const UseCaseForm = (props)=> {
                                         error={Boolean(touched.acronym && errors.acronym)}
                                         helperText={touched.acronym && errors.acronym}
                                     />
+
+                                    <TextField
+                                        select
+                                        InputLabelProps={{ shrink: true }} 
+                                        fullWidth
+                                        label="Use Case Type"
+                                        {...getFieldProps('id_usecase_type')}
+                                    >
+                                        {usecaseTypes.map((ut) => (
+                                            <MenuItem key={ut.id} value={ut.id}>{ut.name}</MenuItem>
+                                        ))}
+                                    </TextField>
 
                                     <TextField
                                         select

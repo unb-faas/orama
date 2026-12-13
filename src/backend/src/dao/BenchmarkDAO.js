@@ -16,6 +16,9 @@ const defaultFields = [
     'a.seconds_between_concurrences_majored_by_concurrence',
     'a.seconds_between_repetitions',
     'a.timeout',
+    'a.input_level',
+    'a.id_input_level',
+    'il.name as input_level_name',
     'u.id_provider',
     'p.acronym as provider_acronym',
     'u.acronym as usecase_acronym',
@@ -28,6 +31,7 @@ const getById = async (id) => {
     let query = conn(table)
                     .join('tb_usecase as u', 'a.id_usecase', '=', 'u.id')
                     .join('tb_provider as p', 'u.id_provider', '=', 'p.id')
+                    .leftJoin('tb_input_level as il', 'a.id_input_level', '=', 'il.id')
     /* Filtering */
     query = query
             .select(defaultFields)
@@ -50,6 +54,7 @@ const getPage = async (queryParams) => {
     let query = conn(table)
                     .join('tb_usecase as u', 'a.id_usecase', '=', 'u.id')
                     .join('tb_provider as p', 'u.id_provider', '=', 'p.id')
+                    .leftJoin('tb_input_level as il', 'a.id_input_level', '=', 'il.id')
     
     /* Filtering */
     if(queryParams.usecase_active) {
@@ -145,17 +150,31 @@ const getPage = async (queryParams) => {
     return result;
 }
 
+const syncInputLevel = async (params) => {
+    const data = { ...params };
+    if (data.id_input_level) {
+        const il = await conn('tb_input_level').where('id', data.id_input_level).first();
+        if (il) data.input_level = il.slug;
+    } else if (data.input_level) {
+        const il = await conn('tb_input_level').whereRaw('LOWER(slug) = ?', [String(data.input_level).toLowerCase()]).first();
+        if (il) data.id_input_level = il.id;
+    }
+    return data;
+};
+
 const create = async (params) => {
+    const payload = await syncInputLevel(params);
     const rows = await conn(table)
         .returning('id')
-        .insert(params)
+        .insert(payload)
     return rows.map(row => (typeof row === 'object' && row !== null && 'id' in row) ? row.id : row)
 }
 
-const update = (id,params) => {
+const update = async (id,params) => {
+    const payload = await syncInputLevel(params);
     return conn(table)
         .where('id',"=",id)
-        .update(params)
+        .update(payload)
 }
 
 const remove = (id) => {

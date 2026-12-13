@@ -33,6 +33,7 @@ const BenchmarkForm = (props)=> {
   const operation = (id) ? "Update" : "Create"
   const [usecases, setUsecases] = useState([])
   const [activationUrls, setActivationUrls] = useState([])
+  const [inputLevels, setInputLevels] = useState([])
   const [benchmark, setBenchmark] = useState({
       id:null,
       id_usecase:null,
@@ -46,7 +47,9 @@ const BenchmarkForm = (props)=> {
       seconds_between_repetitions:0,
       seconds_between_concurrences:0,
       seconds_between_concurrences_majored_by_concurrence:0,
-      timeout:0
+      timeout:0,
+      input_level:'default',
+      id_input_level:''
   })
 
   const getUsecases = () =>{
@@ -76,8 +79,15 @@ const BenchmarkForm = (props)=> {
       })
   }
 
+  const getInputLevels = () => {
+    api.list('inputLevel', 'backend', { size: 100, active: 1 }).then(res => {
+      setInputLevels(res.data?.data || [])
+    }).catch(() => {})
+  }
+
   useEffect(() => {
     getUsecases()
+    getInputLevels()
     if (id){
         getBenchmark(id)
     }
@@ -125,7 +135,9 @@ const BenchmarkForm = (props)=> {
             seconds_between_concurrences:data.seconds_between_concurrences,
             seconds_between_concurrences_majored_by_concurrence:data.seconds_between_concurrences_majored_by_concurrence,
             seconds_between_repetitions:data.seconds_between_repetitions,
-            timeout:data.timeout
+            timeout:data.timeout,
+            id_input_level: data.id_input_level ? Number(data.id_input_level) : null,
+            input_level:data.input_level || 'default'
         }
         if(data.id){
             api.put(`benchmark/${data.id}`,payload).then(res=>{
@@ -244,6 +256,17 @@ const BenchmarkForm = (props)=> {
                                         error={Boolean(touched.repetitions && errors.repetitions)}
                                         helperText={touched.repetitions && errors.repetitions}
                                     />
+                                    <TextField
+                                        select
+                                        InputLabelProps={{ shrink: true }}
+                                        fullWidth
+                                        label="Input Level"
+                                        {...getFieldProps('id_input_level')}
+                                    >
+                                        {inputLevels.map((il) => (
+                                            <MenuItem key={il.id} value={il.id}>{il.name}</MenuItem>
+                                        ))}
+                                    </TextField>
 
                                 </Stack>
 

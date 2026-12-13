@@ -188,6 +188,7 @@ const remove = async (object,api="backend") => {
 
 export const api = {
   urls,
+  backendClient: backend,
   list,
   get,
   post,

@@ -131,12 +131,14 @@ services:
       - REACT_APP_BENCHMARKER_URL=${INTERNAL_BENCHMARKER_URL:-http://benchmarker:3100/}
       - REACT_APP_ORCHESTRATOR_URL=${INTERNAL_ORCHESTRATOR_URL:-http://orchestrator:3200/}
       - REACT_APP_HALSTEADER_URL=${INTERNAL_HALSTEADER_URL:-http://halsteader:3000/}
+      - REACT_APP_PREDICTOR_URL=${INTERNAL_PREDICTOR_URL:-http://predictor:5000/}
       
     volumes:
       - ./data/csvs:/csvs
       - ./data/jsons:/jsons
       - /usr/logs/backend:/tmp/logs
       - ./use-cases:/use-cases
+      - ./data/datasets:/datasets
       
     links: 
         - database
@@ -215,13 +217,18 @@ services:
     volumes:
        - "./predictor/model:/model"
        - "./predictor/dataset:/dataset"
+       - "./data/datasets:/datasets"
+       - "./data/trained_runs:/trained_runs"
     build: 
       context: ./predictor
       dockerfile: Dockerfile
+      args:
+        ENABLE_GPU: ${PREDICTOR_ENABLE_GPU:-false}
     image: oramaframework/predictor
     restart: always
     environment:
       - PYTHONUNBUFFERED=1
+      - ENABLE_GPU=${PREDICTOR_ENABLE_GPU:-false}
   halsteader:
     container_name: "orama-halsteader-${ENVIRONMENT}"
     build: 

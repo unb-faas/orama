@@ -27,9 +27,11 @@ const getItemsByExperiment = async (experimentId) => {
       'u.name as usecase_name',
       'u.acronym as usecase_acronym',
       'u.provisionable as usecase_provisionable',
+      'u.parameters as usecase_parameters',
       'p.id as id_provider',
       'p.name as provider_name',
-      'p.acronym as provider_acronym'
+      'p.acronym as provider_acronym',
+      'p.costs as provider_costs'
     ])
     .where('eb.id_experiment', experimentId)
     .orderBy('eb.position', 'asc')
@@ -143,8 +145,15 @@ const getPage = async (queryParams = {}) => {
         'eb.id_experiment',
         'eb.id_benchmark',
         'eb.position',
+        'eb.overrides',
         'b.name as benchmark_name',
-        'p.acronym as provider_acronym'
+        'b.concurrences as benchmark_concurrences',
+        'b.repetitions as benchmark_repetitions',
+        'b.warm_up as benchmark_warm_up',
+        'b.parameters as benchmark_parameters',
+        'u.parameters as usecase_parameters',
+        'p.acronym as provider_acronym',
+        'p.costs as provider_costs'
       ])
       .whereIn('eb.id_experiment', expIds)
       .orderBy('eb.position', 'asc')

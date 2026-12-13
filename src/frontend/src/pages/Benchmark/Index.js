@@ -37,6 +37,7 @@ import PageTitle from '../../components/PageTitle';
 import Scrollbar from '../../components/Scrollbar';
 import SearchNotFound from '../../components/SearchNotFound';
 import ViewModeToggle, { useViewMode } from '../../components/ViewModeToggle';
+import InputLevelsDialog from '../../components/InputLevelsDialog';
 import { BenchmarkListHead, BenchmarkListToolbar, BenchmarkMoreMenu } from '../../components/_dashboard/benchmark';
 import {api} from '../../services';
 
@@ -121,7 +122,8 @@ const Benchmarks = (props) => {
       return [];
     }
   });
-  
+  const [openInputLevelsDialog, setOpenInputLevelsDialog] = useState(false);
+
   const getData = (
     page,
     rowsPerPage,
@@ -473,6 +475,12 @@ const Benchmarks = (props) => {
           <Stack direction="row" spacing={1.5} alignItems="center">
             <ViewModeToggle value={viewMode} onChange={handleViewModeChange} />
             <Button
+              variant="outlined"
+              onClick={() => setOpenInputLevelsDialog(true)}
+            >
+              Manage Input Levels
+            </Button>
+            <Button
               variant="contained"
               component={RouterLink}
               to="create"
@@ -772,6 +780,11 @@ const Benchmarks = (props) => {
           />
         </Card>
       </Container>
+      <InputLevelsDialog
+        open={openInputLevelsDialog}
+        onClose={() => setOpenInputLevelsDialog(false)}
+        onChanged={getData}
+      />
     </Page>
   );
 }

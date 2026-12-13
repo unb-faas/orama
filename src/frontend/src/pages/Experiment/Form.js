@@ -35,8 +35,14 @@ import {
 import expandMoreIcon from '@iconify/icons-eva/arrow-ios-downward-fill';
 import Page from '../../components/Page';
 import PageTitle from '../../components/PageTitle';
+import JsonParametersEditor from '../../components/JsonParametersEditor';
 import { api } from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
+import {
+  computeExperimentEstimate,
+  computeItemEstimate,
+  formatUsd
+} from '../../utils/experimentEstimates';
 
 const ExperimentForm = (props) => {
   const { id } = useParams();
@@ -50,14 +56,23 @@ const ExperimentForm = (props) => {
   const [defaultParametersText, setDefaultParametersText] = useState('');
   const [items, setItems] = useState([]);
   const [allBenchmarks, setAllBenchmarks] = useState([]);
+  const [providersCostsMap, setProvidersCostsMap] = useState({});
+  const [assumedDurationMs, setAssumedDurationMs] = useState(1000);
   const [selectedBenchmarkToAdd, setSelectedBenchmarkToAdd] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    api
-      .list('benchmark', 'backend', { size: 500 })
-      .then((res) => {
-        setAllBenchmarks(res?.data?.data || []);
+    Promise.all([
+      api.list('benchmark', 'backend', { size: 500 }),
+      api.list('provider', 'backend', { size: 100 })
+    ])
+      .then(([bmRes, provRes]) => {
+        setAllBenchmarks(bmRes?.data?.data || []);
+        const map = {};
+        (provRes?.data?.data || []).forEach((p) => {
+          if (p.acronym) map[String(p.acronym).toLowerCase()] = p.costs || {};
+        });
+        setProvidersCostsMap(map);
       })
       .catch((e) => {
         props.showMessageError(`Failed to load benchmarks: ${e}`);
@@ -90,6 +105,8 @@ const ExperimentForm = (props) => {
             benchmark_name: it.benchmark_name,
             provider_acronym: it.provider_acronym,
             usecase_acronym: it.usecase_acronym,
+            usecase_parameters: it.usecase_parameters || {},
+            provider_costs: it.provider_costs || null,
             defaults: {
               repetitions: it.benchmark_repetitions,
               concurrences: it.benchmark_concurrences?.list || [],
@@ -125,6 +142,8 @@ const ExperimentForm = (props) => {
         benchmark_name: bm.name,
         provider_acronym: bm.provider_acronym,
         usecase_acronym: bm.usecase_acronym,
+        usecase_parameters: bm.usecase_parameters || {},
+        provider_costs: providersCostsMap[String(bm.provider_acronym || '').toLowerCase()] || null,
         defaults: {
           repetitions: bm.repetitions,
           concurrences: bm.concurrences?.list || [],
@@ -472,15 +491,12 @@ const ExperimentForm = (props) => {
                     </FormControl>
                   </Grid>
                   <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      multiline
-                      rows={2}
-                      size="small"
+                    <JsonParametersEditor
+                      name="experiment-shared-parameters-editor"
                       label="Shared Parameters JSON Override (optional)"
-                      placeholder='e.g. {"a": 10, "b": 5, "operation": "sum"}'
+                      height="160px"
                       value={defaultParametersText}
-                      onChange={(e) => setDefaultParametersText(e.target.value)}
+                      onChange={(val) => setDefaultParametersText(val)}
                     />
                   </Grid>
                 </Grid>
@@ -489,9 +505,68 @@ const ExperimentForm = (props) => {
 
             <Card>
               <CardContent>
-                <Typography variant="h6" mb={2}>
-                  Benchmarks Sequence ({items.length})
-                </Typography>
+                {(() => {
+                  const enrichedItems = items.map((it) => ({
+                    ...it,
+                    provider_costs:
+                      it.provider_costs ||
+                      providersCostsMap[String(it.provider_acronym || '').toLowerCase()] ||
+                      null
+                  }));
+                  const expEst = computeExperimentEstimate(
+                    enrichedItems,
+                    defaultOverrides,
+                    reprovisionBetweenReps,
+                    assumedDurationMs
+                  );
+                  return (
+                    <Stack
+                      direction="row"
+                      alignItems="center"
+                      justifyContent="space-between"
+                      flexWrap="wrap"
+                      gap={1.5}
+                      mb={2}
+                    >
+                      <Typography variant="h6">
+                        Benchmarks Sequence ({items.length})
+                      </Typography>
+                      <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                        <Tooltip
+                          title={`Benchmark requests: ${expEst.benchmarkRequests.toLocaleString()} | Warmup requests: ${expEst.warmupRequests.toLocaleString()}`}
+                        >
+                          <Chip
+                            size="small"
+                            color="info"
+                            variant="outlined"
+                            label={`Total Requests: ${expEst.totalRequests.toLocaleString()}`}
+                          />
+                        </Tooltip>
+                        <Tooltip title="Estimated cost based on provider pricing, use-case memory, and assumed avg duration">
+                          <Chip
+                            size="small"
+                            color="success"
+                            variant="outlined"
+                            label={`Est. Cost: ${
+                              expEst.hasCostEstimate ? formatUsd(expEst.totalCost) : 'N/A'
+                            }`}
+                          />
+                        </Tooltip>
+                        <TextField
+                          size="small"
+                          type="number"
+                          label="Assumed Avg (ms)"
+                          value={assumedDurationMs}
+                          onChange={(e) =>
+                            setAssumedDurationMs(Math.max(0, Number(e.target.value) || 0))
+                          }
+                          sx={{ width: 145 }}
+                          inputProps={{ min: 0, step: 100 }}
+                        />
+                      </Stack>
+                    </Stack>
+                  );
+                })()}
 
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={3}>
                   <Autocomplete
@@ -527,6 +602,18 @@ const ExperimentForm = (props) => {
                           ? ov.concurrences.list.join(', ')
                           : '';
                     const hasOverrides = Object.keys(ov).length > 0 || Boolean(item.parametersText?.trim());
+                    const itemEst = computeItemEstimate(
+                      {
+                        ...item,
+                        provider_costs:
+                          item.provider_costs ||
+                          providersCostsMap[String(item.provider_acronym || '').toLowerCase()] ||
+                          null
+                      },
+                      defaultOverrides,
+                      reprovisionBetweenReps,
+                      assumedDurationMs
+                    );
 
                     return (
                       <Accordion key={`${item.id_benchmark}-${idx}`} variant="outlined">
@@ -537,7 +624,7 @@ const ExperimentForm = (props) => {
                             justifyContent="space-between"
                             sx={{ width: '100%', pr: 1 }}
                           >
-                            <Stack direction="row" spacing={1} alignItems="center">
+                            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                               <Chip size="small" label={`#${idx + 1}`} />
                               <Chip
                                 size="small"
@@ -549,6 +636,20 @@ const ExperimentForm = (props) => {
                               <Typography variant="caption" color="text.secondary">
                                 ({item.usecase_acronym})
                               </Typography>
+                              <Chip
+                                size="small"
+                                variant="outlined"
+                                color="info"
+                                label={`${itemEst.totalRequests.toLocaleString()} reqs`}
+                              />
+                              {itemEst.costBreakdown && (
+                                <Chip
+                                  size="small"
+                                  variant="outlined"
+                                  color="success"
+                                  label={`~${formatUsd(itemEst.costBreakdown.totalCost)}`}
+                                />
+                              )}
                               {hasOverrides && (
                                 <Chip size="small" color="warning" label="Custom Overrides" />
                               )}
@@ -747,15 +848,12 @@ const ExperimentForm = (props) => {
                               </FormControl>
                             </Grid>
                             <Grid item xs={12}>
-                              <TextField
-                                fullWidth
-                                multiline
-                                rows={3}
-                                size="small"
+                              <JsonParametersEditor
+                                name={`experiment-item-parameters-editor-${idx}`}
                                 label="Parameters JSON Override (optional)"
-                                placeholder={JSON.stringify(item.defaults.parameters || {})}
+                                height="160px"
                                 value={item.parametersText}
-                                onChange={(e) => updateParametersText(idx, e.target.value)}
+                                onChange={(val) => updateParametersText(idx, val)}
                               />
                             </Grid>
                           </Grid>

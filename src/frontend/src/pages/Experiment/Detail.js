@@ -9,6 +9,7 @@ import editFill from '@iconify/icons-eva/edit-fill';
 import barChartFill from '@iconify/icons-eva/bar-chart-fill';
 import trash2Outline from '@iconify/icons-eva/trash-2-outline';
 import activityFill from '@iconify/icons-eva/activity-fill';
+import codeOutline from '@iconify/icons-eva/code-outline';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import {
   Alert,
@@ -27,6 +28,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TextField,
   Tooltip,
   Typography
 } from '@mui/material';
@@ -34,6 +36,12 @@ import Page from '../../components/Page';
 import PageTitle from '../../components/PageTitle';
 import { api } from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
+import { downloadExperimentSeed } from '../../utils/seedGenerator';
+import {
+  computeExperimentEstimate,
+  computeItemEstimate,
+  formatUsd
+} from '../../utils/experimentEstimates';
 
 const STATUS_COLOR = {
   pending: 'default',
@@ -53,6 +61,7 @@ const ExperimentDetail = (props) => {
   const [loading, setLoading] = useState(true);
   const [confirmDeleteRun, setConfirmDeleteRun] = useState({ open: false, runId: null });
   const [deletingRun, setDeletingRun] = useState(false);
+  const [assumedDurationMs, setAssumedDurationMs] = useState(1000);
 
   const loadDetail = useCallback(async () => {
     try {
@@ -205,6 +214,12 @@ const ExperimentDetail = (props) => {
 
   const items = experiment.items || [];
   const runs = experiment.runs || [];
+  const expEstimate = computeExperimentEstimate(
+    items,
+    experiment.default_overrides || {},
+    experiment.reprovision_between_repetitions,
+    assumedDurationMs
+  );
 
   return (
     <Page title={`${experiment.name} | Orama Framework`}>
@@ -218,46 +233,98 @@ const ExperimentDetail = (props) => {
               </Typography>
             )}
           </Box>
-          <Stack direction="row" spacing={1}>
-            <Button
-              variant="outlined"
-              component={RouterLink}
-              to="/dashboard/experiments"
-              startIcon={<Icon icon={arrowBackOutline} />}
-            >
-              Back
-            </Button>
-            <Button
-              variant="outlined"
-              component={RouterLink}
-              to={`/dashboard/experiments/${id}`}
-              startIcon={<Icon icon={editFill} />}
-            >
-              Edit
-            </Button>
-            <Button
-              variant="contained"
-              color="success"
-              onClick={handlePlayAll}
-              startIcon={<Icon icon={playCircleFill} />}
-            >
-              Run Entire Experiment
-            </Button>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Tooltip title="Back to Experiments" arrow>
+              <IconButton
+                color="primary"
+                component={RouterLink}
+                to="/dashboard/experiments"
+                sx={{ border: '1px solid', borderColor: 'primary.main', borderRadius: 1 }}
+              >
+                <Icon icon={arrowBackOutline} width={20} height={20} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Generate Knex Seed (.js)" arrow>
+              <IconButton
+                color="secondary"
+                onClick={() => {
+                  downloadExperimentSeed(experiment);
+                  props.showMessageSuccess('Experiment seed generated successfully.');
+                }}
+                sx={{ border: '1px solid', borderColor: 'secondary.main', borderRadius: 1 }}
+              >
+                <Icon icon={codeOutline} width={20} height={20} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Edit Experiment" arrow>
+              <IconButton
+                color="primary"
+                component={RouterLink}
+                to={`/dashboard/experiments/${id}`}
+                sx={{ border: '1px solid', borderColor: 'primary.main', borderRadius: 1 }}
+              >
+                <Icon icon={editFill} width={20} height={20} />
+              </IconButton>
+            </Tooltip>
+            <Tooltip title="Run Entire Experiment" arrow>
+              <IconButton
+                onClick={handlePlayAll}
+                sx={{
+                  bgcolor: 'success.main',
+                  color: 'common.white',
+                  borderRadius: 1,
+                  '&:hover': { bgcolor: 'success.dark' }
+                }}
+              >
+                <Icon icon={playCircleFill} width={20} height={20} />
+              </IconButton>
+            </Tooltip>
           </Stack>
         </Stack>
 
         <Stack spacing={3}>
           <Card>
             <CardContent>
-              <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2}>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2} flexWrap="wrap" gap={1.5}>
                 <Typography variant="h6">Configured Benchmarks ({items.length})</Typography>
-                <Chip
-                  size="small"
-                  color={Number(experiment.reprovision_between_repetitions) === 1 ? 'warning' : 'default'}
-                  label={`Reprovision between repetitions: ${
-                    Number(experiment.reprovision_between_repetitions) === 1 ? 'Yes' : 'No'
-                  }`}
-                />
+                <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                  <Tooltip
+                    title={`Benchmark requests: ${expEstimate.benchmarkRequests.toLocaleString()} | Warmup requests: ${expEstimate.warmupRequests.toLocaleString()}`}
+                  >
+                    <Chip
+                      size="small"
+                      color="info"
+                      variant="outlined"
+                      label={`Total Requests: ${expEstimate.totalRequests.toLocaleString()}`}
+                    />
+                  </Tooltip>
+                  <Tooltip title="Estimated cloud cost based on provider pricing tiers, use-case memory, and assumed avg duration">
+                    <Chip
+                      size="small"
+                      color="success"
+                      variant="outlined"
+                      label={`Est. Cost: ${
+                        expEstimate.hasCostEstimate ? formatUsd(expEstimate.totalCost) : 'N/A'
+                      }`}
+                    />
+                  </Tooltip>
+                  <TextField
+                    size="small"
+                    type="number"
+                    label="Assumed Avg (ms)"
+                    value={assumedDurationMs}
+                    onChange={(e) => setAssumedDurationMs(Math.max(0, Number(e.target.value) || 0))}
+                    sx={{ width: 145 }}
+                    inputProps={{ min: 0, step: 100 }}
+                  />
+                  <Chip
+                    size="small"
+                    color={Number(experiment.reprovision_between_repetitions) === 1 ? 'warning' : 'default'}
+                    label={`Reprovision between repetitions: ${
+                      Number(experiment.reprovision_between_repetitions) === 1 ? 'Yes' : 'No'
+                    }`}
+                  />
+                </Stack>
               </Stack>
 
               <TableContainer>
@@ -269,6 +336,8 @@ const ExperimentDetail = (props) => {
                       <TableCell>Benchmark</TableCell>
                       <TableCell>Use Case</TableCell>
                       <TableCell>Effective Config / Overrides</TableCell>
+                      <TableCell align="right">Requests</TableCell>
+                      <TableCell align="right">Est. Cost</TableCell>
                       <TableCell align="right">Run Individually</TableCell>
                     </TableRow>
                   </TableHead>
@@ -283,6 +352,12 @@ const ExperimentDetail = (props) => {
                       const warmup =
                         ov.warm_up !== undefined ? ov.warm_up : item.benchmark_warm_up;
                       const hasOverrides = Object.keys(ov).length > 0;
+                      const itemEst = computeItemEstimate(
+                        item,
+                        globalOv,
+                        experiment.reprovision_between_repetitions,
+                        assumedDurationMs
+                      );
 
                       return (
                         <TableRow key={item.id} hover>
@@ -308,6 +383,30 @@ const ExperimentDetail = (props) => {
                                 <Chip size="small" color="warning" label="Overridden" />
                               )}
                             </Stack>
+                          </TableCell>
+                          <TableCell align="right">
+                            <Tooltip
+                              title={`Benchmark: ${itemEst.benchmarkRequests.toLocaleString()} + Warmup: ${itemEst.warmupRequests.toLocaleString()}`}
+                            >
+                              <Typography variant="body2" fontWeight={600}>
+                                {itemEst.totalRequests.toLocaleString()}
+                              </Typography>
+                            </Tooltip>
+                          </TableCell>
+                          <TableCell align="right">
+                            {itemEst.costBreakdown ? (
+                              <Tooltip
+                                title={`Region: ${itemEst.costBreakdown.region} | Mem: ${itemEst.costBreakdown.memMb} MB | Hit: ${formatUsd(itemEst.costBreakdown.hitCost)} | Mem: ${formatUsd(itemEst.costBreakdown.memoryCost)} | CPU: ${formatUsd(itemEst.costBreakdown.cpuCost)}`}
+                              >
+                                <Typography variant="body2" color="success.main" fontWeight={600}>
+                                  {formatUsd(itemEst.costBreakdown.totalCost)}
+                                </Typography>
+                              </Tooltip>
+                            ) : (
+                              <Typography variant="body2" color="text.secondary">
+                                N/A
+                              </Typography>
+                            )}
                           </TableCell>
                           <TableCell align="right">
                             <Tooltip title="Provision -> Run -> Unprovision this benchmark">

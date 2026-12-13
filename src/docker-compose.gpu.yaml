@@ -1,0 +1,21 @@
+# Optional Docker Compose override to enable NVIDIA CUDA GPU acceleration
+# for the Predictor service on Linux and Windows (WSL2 + NVIDIA Container Toolkit).
+# Usage:
+#   docker compose -f docker-compose.yaml -f docker-compose.gpu.yaml up -d --build predictor
+
+services:
+  predictor:
+    build:
+      args:
+        ENABLE_GPU: "true"
+    environment:
+      - ENABLE_GPU=true
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

@@ -160,12 +160,25 @@ The Machine Learning pipeline used for building the predictor consists of severa
 
 The predictor, along with the provider-specific cost configurations, is embedded in Orama to enable not only runtime estimation but also cost prediction for a given function and deployment scenario. This feature supports informed decision-making and provider comparison for developers working with serverless architectures.
 
+Users can also register custom architectures (`Dense`, `LSTM`, `BLSTM`, `Random Forest`, `GBDT`, `SVR`), run new training rounds directly from accumulated benchmark executions (with `input_level` and `usecase_type`) + Halstead metrics or uploaded CSV datasets, inspect evaluation metrics (`MAE`, `MSE`, `RMSE`, `MAPE`, `R²`), K-Fold Boxplots, Observations vs Predictions, and Critical Difference charts in the **Training** section, compare predictions across multiple models in **Code Prediction**, and switch the active Code Prediction model at any time from the Training view or the header gear icon.
+
 ## Predictor Infrastructure
 
 The Predictor operates inside a container, just like the other components of the framework. In addition to the source code directory (`src`), there are two key directories:
 
 - **`dataset/`** – Contains all scripts required to process and generate the dataset used for training and evaluation.
 - **`model/`** – Contains the script `main.py`, which orchestrates the training process. This script leverages additional helper modules to preprocess data, build the model, train it, and evaluate the results.
+
+Uploaded CSV datasets and user-trained model artifacts are persisted under `src/data/datasets/` and `src/data/trained_runs/`.
+
+### Optional NVIDIA GPU Acceleration (Linux / Windows)
+
+By default, the `predictor` container runs on **CPU** (`PREDICTOR_ENABLE_GPU=false`). On Linux or Windows (WSL2) hosts equipped with an NVIDIA GPU and the **NVIDIA Container Toolkit**, you can enable CUDA acceleration for TensorFlow training (`Dense`, `LSTM`, `BLSTM`) using the provided override file:
+
+```bash
+cd src
+docker compose -f docker-compose.yaml -f docker-compose.gpu.yaml up -d --build predictor
+```
 
 ## Model Training Modules
 

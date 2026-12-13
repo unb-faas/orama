@@ -23,6 +23,8 @@ import ExperimentDetail from './pages/Experiment/Detail';
 import FactorialDesign from './pages/FactorialDesign/Index';
 import FactorialDesignForm from './pages/FactorialDesign/Form';
 import FactorialDesignAnalysis from './pages/FactorialDesign/Analysis';
+import TrainingIndex from './pages/Training/Index';
+import TrainingDetail from './pages/Training/Detail';
 import PredictionIndex from './pages/Prediction/Index';
 import NotFound from './pages/Common/Page404';
 
@@ -87,6 +89,8 @@ export default function Router() {
         { path: 'usecases/create', element: <UseCasesForm /> },
         { path: 'usecases/:id', element: <UseCasesForm /> },
         { path: 'usecases', element: <UseCases /> },
+        { path: 'training', element: <TrainingIndex /> },
+        { path: 'training/:id', element: <TrainingDetail /> },
         { path: 'codeprediction', element: <PredictionIndex /> }
       ]
     },

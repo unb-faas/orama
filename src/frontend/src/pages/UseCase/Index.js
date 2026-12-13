@@ -50,6 +50,7 @@ import Scrollbar from '../../components/Scrollbar';
 import SearchNotFound from '../../components/SearchNotFound';
 import ViewModeToggle, { useViewMode } from '../../components/ViewModeToggle';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import UseCaseTypesDialog from '../../components/UseCaseTypesDialog';
 import { UseCaseListHead, UseCaseListToolbar, UseCaseMoreMenu } from '../../components/_dashboard/usecase';
 import {api} from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
@@ -118,6 +119,7 @@ const UseCases = (props) => {
     row: null
   });
   const [clearingProvision, setClearingProvision] = useState(false);
+  const [openTypesDialog, setOpenTypesDialog] = useState(false);
   const [viewMode, handleViewModeChange] = useViewMode('orama-view-usecases', 'cards');
 
   
@@ -458,6 +460,12 @@ const UseCases = (props) => {
           <Stack direction="row" spacing={1.5} alignItems="center">
             <ViewModeToggle value={viewMode} onChange={handleViewModeChange} />
             <Button
+              variant="outlined"
+              onClick={() => setOpenTypesDialog(true)}
+            >
+              Manage Types
+            </Button>
+            <Button
               variant="contained"
               component={RouterLink}
               to="create"
@@ -765,7 +773,7 @@ const UseCases = (props) => {
                   </Stack>
                   <Grid container spacing={2.5}>
                     {visibleRows.map((row) => {
-                      const { id, name, active, acronym, urls, provisionable, provider_acronym } = row;
+                      const { id, name, type, type_name, active, acronym, urls, provisionable, provider_acronym } = row;
                       const st = statuses[id];
                       const code = st?.status;
                       const isBusy = code === 1 || code === 3;
@@ -796,6 +804,7 @@ const UseCases = (props) => {
                                   <Stack direction="row" spacing={0.75} mt={0.5}>
                                     <Chip size="small" variant="outlined" label={(provider_acronym || '').toUpperCase()} />
                                     <Chip size="small" variant="outlined" label={acronym} />
+                                    {(type_name || type) && <Chip size="small" color="secondary" variant="outlined" label={type_name || type.replace('_', ' ')} />}
                                     <Chip size="small" color={active ? 'primary' : 'default'} variant="outlined" label={active ? 'Active' : 'Inactive'} />
                                   </Stack>
                                 </Box>
@@ -954,6 +963,12 @@ const UseCases = (props) => {
         loading={clearingProvision}
         onClose={() => setClearModal({ open: false, row: null })}
         onConfirm={confirmClearProvision}
+      />
+
+      <UseCaseTypesDialog
+        open={openTypesDialog}
+        onClose={() => setOpenTypesDialog(false)}
+        onChanged={getData}
       />
 
     </Page>

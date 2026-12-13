@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 import menu2Fill from '@iconify/icons-eva/menu-2-fill';
 import logOutOutline from '@iconify/icons-eva/log-out-outline';
+import settings2Outline from '@iconify/icons-eva/settings-2-outline';
 // material
 import { alpha, styled } from '@mui/material/styles';
 import {
@@ -18,6 +20,7 @@ import {
 // components
 import { MHidden } from '../../components/@material-extend';
 import Logo from '../../components/Logo';
+import PredictorModelDialog from '../../components/PredictorModelDialog';
 import { useAuth } from '../../context/AuthContext';
 
 // ----------------------------------------------------------------------
@@ -62,6 +65,7 @@ DashboardNavbar.propTypes = {
 export default function DashboardNavbar({ onOpenSidebar }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const [openPredictorDialog, setOpenPredictorDialog] = useState(false);
 
   const username = user?.username || 'User';
   const initial = username.charAt(0).toUpperCase();
@@ -112,6 +116,21 @@ export default function DashboardNavbar({ onOpenSidebar }) {
             </Typography>
           </UserCardStyle>
 
+          <Tooltip title="Code Prediction Model Settings" arrow>
+            <IconButton
+              color="primary"
+              onClick={() => setOpenPredictorDialog(true)}
+              sx={{
+                height: 44,
+                width: 44,
+                borderRadius: 1,
+                border: (theme) => `1px solid ${alpha(theme.palette.primary.main, 0.35)}`
+              }}
+            >
+              <Icon icon={settings2Outline} width={20} height={20} />
+            </IconButton>
+          </Tooltip>
+
           <Tooltip title="Logout" arrow>
             <IconButton
               color="error"
@@ -128,6 +147,10 @@ export default function DashboardNavbar({ onOpenSidebar }) {
           </Tooltip>
         </Stack>
       </ToolbarStyle>
+      <PredictorModelDialog
+        open={openPredictorDialog}
+        onClose={() => setOpenPredictorDialog(false)}
+      />
     </RootStyle>
   );
 }

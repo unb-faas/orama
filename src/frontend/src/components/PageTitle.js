@@ -9,6 +9,7 @@ import percentIcon from '@iconify/icons-bi/percent';
 import hammerIcon from '@iconify/icons-bi/hammer';
 import dingtalkIcon from '@iconify/icons-ant-design/dingtalk';
 import layersFill from '@iconify/icons-eva/layers-fill';
+import autoFixHighIcon from '@iconify/icons-ic/baseline-auto-fix-high';
 import infoOutline from '@iconify/icons-eva/info-outline';
 // material
 import { alpha } from '@mui/material/styles';
@@ -36,6 +37,7 @@ const SECTION_ICONS = {
   benchmarks: testIcon,
   experiments: layersFill,
   factorialDesigns: percentIcon,
+  training: autoFixHighIcon,
   codeprediction: dingtalkIcon
 };
 
