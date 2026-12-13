@@ -5,12 +5,12 @@ import { NavLink as RouterLink, matchPath, useLocation } from 'react-router-dom'
 import arrowIosForwardFill from '@iconify/icons-eva/arrow-ios-forward-fill';
 import arrowIosDownwardFill from '@iconify/icons-eva/arrow-ios-downward-fill';
 // material
-import { alpha, useTheme, styled } from '@material-ui/core/styles';
-import { Box, List, Collapse, ListItemText, ListItemIcon, ListItemButton } from '@material-ui/core';
+import { alpha, useTheme, styled } from '@mui/material/styles';
+import { Box, List, Collapse, ListItemText, ListItemIcon, ListItemButton, Tooltip } from '@mui/material';
 
 // ----------------------------------------------------------------------
 
-const ListItemStyle = styled((props) => <ListItemButton disableGutters {...props} />)(
+const ListItemStyle = styled(ListItemButton)(
   ({ theme }) => ({
     ...theme.typography.body2,
     height: 48,
@@ -46,10 +46,11 @@ const ListItemIconStyle = styled(ListItemIcon)({
 
 NavItem.propTypes = {
   item: PropTypes.object,
-  active: PropTypes.func
+  active: PropTypes.func,
+  collapsed: PropTypes.bool
 };
 
-function NavItem({ item, active }) {
+function NavItem({ item, active, collapsed }) {
   const theme = useTheme();
   const isActiveRoot = active(item.path);
   const { title, path, icon, info, children } = item;
@@ -74,23 +75,35 @@ function NavItem({ item, active }) {
   if (children) {
     return (
       <>
-        <ListItemStyle
-          onClick={handleOpen}
-          sx={{
-            ...(isActiveRoot && activeRootStyle)
-          }}
+        <Tooltip
+          title={collapsed ? title.replace(/\b\w/g, (c) => c.toUpperCase()) : ''}
+          placement="right"
+          arrow
+          disableHoverListener={!collapsed}
         >
-          <ListItemIconStyle>{icon && icon}</ListItemIconStyle>
-          <ListItemText disableTypography primary={title} />
-          {info && info}
-          <Box
-            component={Icon}
-            icon={open ? arrowIosDownwardFill : arrowIosForwardFill}
-            sx={{ width: 16, height: 16, ml: 1 }}
-          />
-        </ListItemStyle>
+          <ListItemStyle
+            disableGutters
+            onClick={handleOpen}
+            sx={{
+              ...(collapsed && { justifyContent: 'center', px: 0 }),
+              ...(isActiveRoot && activeRootStyle)
+            }}
+          >
+            <ListItemIconStyle sx={{ ...(collapsed && { mr: 0 }) }}>{icon && icon}</ListItemIconStyle>
+            {!collapsed && <ListItemText disableTypography primary={title} />}
+            {!collapsed && info && info}
+            {!collapsed && (
+              <Box
+                component={Icon}
+                icon={open ? arrowIosDownwardFill : arrowIosForwardFill}
+                sx={{ width: 16, height: 16, ml: 1 }}
+              />
+            )}
+          </ListItemStyle>
+        </Tooltip>
 
-        <Collapse in={open} timeout="auto" unmountOnExit>
+        {!collapsed && (
+          <Collapse in={open} timeout="auto" unmountOnExit>
           <List component="div" disablePadding>
             {children.map((item) => {
               const { title, path } = item;
@@ -130,30 +143,41 @@ function NavItem({ item, active }) {
             })}
           </List>
         </Collapse>
+        )}
       </>
     );
   }
 
   return (
-    <ListItemStyle
-      component={RouterLink}
-      to={path}
-      sx={{
-        ...(isActiveRoot && activeRootStyle)
-      }}
+    <Tooltip
+      title={collapsed ? title.replace(/\b\w/g, (c) => c.toUpperCase()) : ''}
+      placement="right"
+      arrow
+      disableHoverListener={!collapsed}
     >
-      <ListItemIconStyle>{icon && icon}</ListItemIconStyle>
-      <ListItemText disableTypography primary={title} />
-      {info && info}
-    </ListItemStyle>
+      <ListItemStyle
+        disableGutters
+        component={RouterLink}
+        to={path}
+        sx={{
+          ...(collapsed && { justifyContent: 'center', px: 0 }),
+          ...(isActiveRoot && activeRootStyle)
+        }}
+      >
+        <ListItemIconStyle sx={{ ...(collapsed && { mr: 0 }) }}>{icon && icon}</ListItemIconStyle>
+        {!collapsed && <ListItemText disableTypography primary={title} />}
+        {!collapsed && info && info}
+      </ListItemStyle>
+    </Tooltip>
   );
 }
 
 NavSection.propTypes = {
-  navConfig: PropTypes.array
+  navConfig: PropTypes.array,
+  collapsed: PropTypes.bool
 };
 
-export default function NavSection({ navConfig, ...other }) {
+export default function NavSection({ navConfig, collapsed = false, ...other }) {
   const { pathname } = useLocation();
   const match = (path) => (path ? !!matchPath({ path, end: false }, pathname) : false);
 
@@ -161,7 +185,7 @@ export default function NavSection({ navConfig, ...other }) {
     <Box {...other}>
       <List disablePadding>
         {navConfig.map((item) => (
-          <NavItem key={item.title} item={item} active={match} />
+          <NavItem key={item.title} item={item} active={match} collapsed={collapsed} />
         ))}
       </List>
     </Box>

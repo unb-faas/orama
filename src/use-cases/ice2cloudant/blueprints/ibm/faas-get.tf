@@ -1,7 +1,7 @@
 resource "ibm_code_engine_function" "get_faas" {
   project_id             = ibm_code_engine_project.orama_proj.id
   name                   = "orama-${var.USECASE}-get-${random_string.random.result}"
-  runtime                = "nodejs-22"
+  runtime                = "nodejs-24"
   code_main              = "main"
   managed_domain_mappings = "local_public"
 

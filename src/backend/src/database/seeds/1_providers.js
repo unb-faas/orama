@@ -98,7 +98,14 @@ exports.seed = async function (knex, Promise) {
           id: 4,
           name: "IBM Cloud",
           acronym: "IBM",
-          active: 1
+          active: 1,
+          costs: {
+            'code-engine-standard': {
+              hit: 0.000000538,
+              gb_s: 0.00000356,
+              vcpu_s: 0.00003431
+            }
+          }
         }
       ]);
     });

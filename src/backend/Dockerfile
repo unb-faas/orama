@@ -1,15 +1,11 @@
-FROM index.docker.io/library/node:16-slim
+FROM index.docker.io/library/node:22-slim
 LABEL application="Orama"
 LABEL maintainer="University of Brasilia"
 LABEL component="Backend"
 WORKDIR "/backend"
 COPY package.json /backend/package.json
-RUN npm i knex -g
-# AARM64 - Apple Silicon
-# RUN apt-get update && apt-get install -y software-properties-common gcc python3.6 python3-distutils python3-pip python3-apt
-RUN npm i --no-optional
-# AARM64 - Apple Silicon
-# RUN apt-get clean && apt-get autoremove --purge && apt-get remove -y software-properties-common gcc python3.6 python3-distutils python3-pip python3-apt && apt-get autoremove -y
+RUN npm i -g knex --no-audit --no-fund
+RUN npm install --omit=dev --omit=optional --no-audit --no-fund && npm cache clean --force
 COPY . /backend
 EXPOSE 3001
 CMD knex migrate:latest && npm start

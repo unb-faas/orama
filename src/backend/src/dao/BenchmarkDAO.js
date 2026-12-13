@@ -16,18 +16,22 @@ const defaultFields = [
     'a.seconds_between_concurrences_majored_by_concurrence',
     'a.seconds_between_repetitions',
     'a.timeout',
+    'a.input_level',
+    'a.id_input_level',
+    'il.name as input_level_name',
     'u.id_provider',
     'p.acronym as provider_acronym',
     'u.acronym as usecase_acronym',
 ]
 .concat(conn.raw("(select count(*) from tb_benchmark_execution as b where id_benchmark = a.id and b.finished = 0) as execution_running "))
-.concat(conn.raw("(select count(*) from tb_benchmark_execution as b where id_benchmark = a.id and b.finished = -1) as execution_error "))
+.concat(conn.raw("(select count(*) from tb_benchmark_execution as b where id_benchmark = a.id and b.finished = -1 and b.id = (select max(id) from tb_benchmark_execution where id_benchmark = a.id)) as execution_error "))
 
 const getById = async (id) => {
     /* Querying */
     let query = conn(table)
                     .join('tb_usecase as u', 'a.id_usecase', '=', 'u.id')
                     .join('tb_provider as p', 'u.id_provider', '=', 'p.id')
+                    .leftJoin('tb_input_level as il', 'a.id_input_level', '=', 'il.id')
     /* Filtering */
     query = query
             .select(defaultFields)
@@ -50,6 +54,7 @@ const getPage = async (queryParams) => {
     let query = conn(table)
                     .join('tb_usecase as u', 'a.id_usecase', '=', 'u.id')
                     .join('tb_provider as p', 'u.id_provider', '=', 'p.id')
+                    .leftJoin('tb_input_level as il', 'a.id_input_level', '=', 'il.id')
     
     /* Filtering */
     if(queryParams.usecase_active) {
@@ -66,6 +71,47 @@ const getPage = async (queryParams) => {
 
     if(queryParams.onlyWithExecutions == "true") {
         query = query.andWhereRaw("(select count(*) from tb_benchmark_execution where id_benchmark = a.id) > 0")                   
+    }
+
+    if(queryParams.id_provider !== undefined && queryParams.id_provider !== '') {
+        const providerIds = String(queryParams.id_provider)
+            .split(',')
+            .map((id) => parseInt(id.trim(), 10))
+            .filter((id) => !Number.isNaN(id));
+        if (providerIds.length > 0) {
+            query = query.whereIn("u.id_provider", providerIds);
+        }
+    }
+
+    if(queryParams.id_usecase !== undefined && queryParams.id_usecase !== '') {
+        const usecaseIds = String(queryParams.id_usecase)
+            .split(',')
+            .map((id) => parseInt(id.trim(), 10))
+            .filter((id) => !Number.isNaN(id));
+        if (usecaseIds.length > 0) {
+            query = query.whereIn("a.id_usecase", usecaseIds);
+        }
+    }
+
+    if(queryParams.statuses !== undefined && queryParams.statuses !== '') {
+        const statusList = String(queryParams.statuses)
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+        if (statusList.length > 0) {
+            const readySql = "(u.urls is not null and jsonb_typeof(u.urls::jsonb) = 'object' and a.activation_url is not null and a.activation_url <> '' and exists (select 1 from jsonb_each(u.urls::jsonb) as p(k, v) where jsonb_typeof(v) = 'object' and coalesce(v ->> a.activation_url, '') <> ''))";
+            query = query.where(function () {
+                if (statusList.includes('ready')) {
+                    this.orWhereRaw(readySql);
+                }
+                if (statusList.includes('idle')) {
+                    this.orWhereRaw(`not ${readySql}`);
+                }
+                if (statusList.includes('with_executions')) {
+                    this.orWhereRaw("(select count(*) from tb_benchmark_execution where id_benchmark = a.id) > 0");
+                }
+            });
+        }
     }
    
     /* Counting */
@@ -104,16 +150,31 @@ const getPage = async (queryParams) => {
     return result;
 }
 
-const create = (params) => {
-    return conn(table)
+const syncInputLevel = async (params) => {
+    const data = { ...params };
+    if (data.id_input_level) {
+        const il = await conn('tb_input_level').where('id', data.id_input_level).first();
+        if (il) data.input_level = il.slug;
+    } else if (data.input_level) {
+        const il = await conn('tb_input_level').whereRaw('LOWER(slug) = ?', [String(data.input_level).toLowerCase()]).first();
+        if (il) data.id_input_level = il.id;
+    }
+    return data;
+};
+
+const create = async (params) => {
+    const payload = await syncInputLevel(params);
+    const rows = await conn(table)
         .returning('id')
-        .insert(params)
+        .insert(payload)
+    return rows.map(row => (typeof row === 'object' && row !== null && 'id' in row) ? row.id : row)
 }
 
-const update = (id,params) => {
+const update = async (id,params) => {
+    const payload = await syncInputLevel(params);
     return conn(table)
         .where('id',"=",id)
-        .update(params)
+        .update(payload)
 }
 
 const remove = (id) => {

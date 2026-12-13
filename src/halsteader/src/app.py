@@ -128,5 +128,88 @@ def health_check():
     return jsonify({"status": "ok"}), 200
 
 
+HALSTEADER_OPENAPI = {
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Orama Halsteader API",
+        "version": "1.0.0",
+        "description": "Static code complexity extraction API (Halstead, Maintainability Index, and TIOBE metrics) using Pygments and multimetric."
+    },
+    "servers": [{"url": "/halsteader", "description": "Nginx Gateway"}],
+    "components": {
+        "securitySchemes": {
+            "basicAuth": {"type": "http", "scheme": "basic"}
+        }
+    },
+    "security": [{"basicAuth": []}],
+    "paths": {
+        "/analyze": {
+            "post": {
+                "tags": ["Analysis"],
+                "summary": "Analyze source code complexity metrics",
+                "requestBody": {
+                    "required": True,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["code"],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "function sum(a, b) { return a + b; }"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {"description": "Extracted Halstead and TIOBE metrics"},
+                    "400": {"description": "Invalid input"},
+                    "500": {"description": "Analysis failed"}
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "tags": ["Health"],
+                "summary": "Health check",
+                "responses": {
+                    "200": {"description": "Service is healthy"}
+                }
+            }
+        }
+    }
+}
+
+
+@app.route("/openapi.json", methods=["GET"])
+def openapi_spec():
+    return jsonify(HALSTEADER_OPENAPI), 200
+
+
+@app.route("/api-doc", methods=["GET"])
+@app.route("/api-doc/", methods=["GET"])
+def swagger_ui():
+    html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Orama Halsteader API — Swagger UI</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    const specUrl = window.location.pathname.replace(/\\/api-doc\\/?$/, '/openapi.json');
+    SwaggerUIBundle({ url: specUrl, dom_id: '#swagger-ui' });
+  </script>
+</body>
+</html>"""
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=3000)

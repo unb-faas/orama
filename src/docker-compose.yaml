@@ -2,15 +2,42 @@ networks:
   default:
 
 services:
+  gateway:
+    container_name: "orama-gateway-${ENVIRONMENT}"
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    image: oramaframework/gateway-${ENVIRONMENT}
+    restart: always
+    ports:
+      - "${ACME_PORT:-80}:80"
+      - "${FRONTEND_PORT:-3000}:8080"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      - AUTH_USERS=${AUTH_USERS:-admin:orama}
+      - ENABLE_SSL=${ENABLE_SSL:-false}
+      - DOMAIN=${DOMAIN:-}
+      - SSL_EMAIL=${SSL_EMAIL:-}
+    volumes:
+      - ./data/certbot/conf:/etc/letsencrypt
+      - ./data/certbot/www:/var/www/certbot
+    depends_on:
+      - frontend
+      - backend
+      - orchestrator
+      - benchmarker
+      - halsteader
+      - predictor
+
   orchestrator:
     container_name: "orama-orchestrator-${ENVIRONMENT}"
     build: 
       context: ./orchestrator
       dockerfile: Dockerfile
+      args:
+        TERRAFORM_VERSION: ${TERRAFORM_VERSION:-1.17.3}
     image: oramaframework/orchestrator-${ENVIRONMENT}
     restart: always
-    ports:
-      - "${ORCHESTRATOR_PORT}:3200"
     volumes:
       - .${GCP_JSON_FILE}:${GCP_JSON_FILE}
       - ./use-cases:/use-cases
@@ -19,10 +46,13 @@ services:
       - /usr/logs/orchestrator:/tmp/logs
     environment:
       - ENVIRONMENT=${ENVIRONMENT}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - DOMAIN=${DOMAIN:-}
+      - FRONTEND_PORT=${FRONTEND_PORT:-3000}
       - REACT_APP_PORT=3200
-      - REACT_APP_BACKEND_URL=${BACKEND_URL}
-      - REACT_APP_BENCHMARKER_URL=${BENCHMARKER_URL}
-      - REACT_APP_ORCHESTRATOR_URL=${ORCHESTRATOR_URL}
+      - REACT_APP_BACKEND_URL=${INTERNAL_BACKEND_URL:-http://backend:3001/backend/api/v1}
+      - REACT_APP_BENCHMARKER_URL=${INTERNAL_BENCHMARKER_URL:-http://benchmarker:3100/}
+      - REACT_APP_ORCHESTRATOR_URL=${INTERNAL_ORCHESTRATOR_URL:-http://orchestrator:3200/}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
       - GCP_JSON_FILE=${GCP_JSON_FILE}
@@ -42,14 +72,15 @@ services:
       dockerfile: Dockerfile
     image: oramaframework/benchmarker-${ENVIRONMENT}
     restart: always
-    ports:
-      - "${BENCHMARKER_PORT}:3100"
     environment:
       - ENVIRONMENT=${ENVIRONMENT}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - DOMAIN=${DOMAIN:-}
+      - FRONTEND_PORT=${FRONTEND_PORT:-3000}
       - REACT_APP_PORT=3100
-      - REACT_APP_BACKEND_URL=${BACKEND_URL}
-      - REACT_APP_BENCHMARKER_URL=${BENCHMARKER_URL}
-      - REACT_APP_ORCHESTRATOR_URL=${ORCHESTRATOR_URL}
+      - REACT_APP_BACKEND_URL=${INTERNAL_BACKEND_URL:-http://backend:3001/backend/api/v1}
+      - REACT_APP_BENCHMARKER_URL=${INTERNAL_BENCHMARKER_URL:-http://benchmarker:3100/}
+      - REACT_APP_ORCHESTRATOR_URL=${INTERNAL_ORCHESTRATOR_URL:-http://orchestrator:3200/}
     volumes:
       - ./data/csvs:/csvs
       - ./data/reports:/reports
@@ -64,16 +95,13 @@ services:
       dockerfile: Dockerfile
     image: oramaframework/frontend-${ENVIRONMENT}
     restart: always
-    ports:
-      - "${FRONTEND_PORT}:3000"
     environment:
       - ENVIRONMENT=${ENVIRONMENT}
-      - REACT_APP_PORT=3000
-      - REACT_APP_BACKEND_URL=${BACKEND_URL}
-      - REACT_APP_BENCHMARKER_URL=${BENCHMARKER_URL}
-      - REACT_APP_ORCHESTRATOR_URL=${ORCHESTRATOR_URL}
-      - REACT_APP_HALSTEADER_URL=${HALSTEADER_URL}
-      - REACT_APP_PREDICTOR_URL=${PREDICTOR_URL}
+      - VITE_BACKEND_URL=${BACKEND_URL:-/backend/api/v1}
+      - VITE_BENCHMARKER_URL=${BENCHMARKER_URL:-/benchmarker/}
+      - VITE_ORCHESTRATOR_URL=${ORCHESTRATOR_URL:-/orchestrator/}
+      - VITE_HALSTEADER_URL=${HALSTEADER_URL:-/halsteader/}
+      - VITE_PREDICTOR_URL=${PREDICTOR_URL:-/predictor/}
       
   backend:
     container_name: "orama-backend-${ENVIRONMENT}"
@@ -82,30 +110,36 @@ services:
       dockerfile: Dockerfile
     image: oramaframework/backend-${ENVIRONMENT}
     restart: always
-    ports:
-      - "${BACKEND_PORT}:3001"
     environment:
-      - HOST=${HOSTNAME}
+      - HOST=0.0.0.0
       - ENVIRONMENT=${ENVIRONMENT}
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - DOMAIN=${DOMAIN:-}
+      - FRONTEND_PORT=${FRONTEND_PORT:-3000}
       - PORT=3001
       - DB_CLIENT=pg
       - KAFKA_URL=kafka:9092
       - DB_USER=${POSTGRES_USER}
       - DB_PASS=${POSTGRES_PASSWORD}
       - DB_NAME=${POSTGRES_DB}
-      - DB_PORT=${DATABASE_PORT}
-      - DB_HOST=${DATABASE_HOST}
+      - DB_PORT=5432
+      - DB_HOST=${DATABASE_HOST:-database}
+      - AUTH_USERS=${AUTH_USERS:-admin:orama}
+      - AUTH_SECRET=${AUTH_SECRET:-orama-session-secret}
       - REACT_APP_PORT=3001
-      - REACT_APP_BACKEND_URL=${BACKEND_URL}
-      - REACT_APP_BENCHMARKER_URL=${BENCHMARKER_URL}
-      - REACT_APP_ORCHESTRATOR_URL=${ORCHESTRATOR_URL}
-      - REACT_APP_HALSTEADER_URL=${HALSTEADER_URL}
+      - REACT_APP_BACKEND_URL=${INTERNAL_BACKEND_URL:-http://backend:3001/backend/api/v1}
+      - REACT_APP_BENCHMARKER_URL=${INTERNAL_BENCHMARKER_URL:-http://benchmarker:3100/}
+      - REACT_APP_ORCHESTRATOR_URL=${INTERNAL_ORCHESTRATOR_URL:-http://orchestrator:3200/}
+      - REACT_APP_HALSTEADER_URL=${INTERNAL_HALSTEADER_URL:-http://halsteader:3000/}
+      - REACT_APP_PREDICTOR_URL=${INTERNAL_PREDICTOR_URL:-http://predictor:5000/}
       
     volumes:
       - ./data/csvs:/csvs
       - ./data/jsons:/jsons
       - /usr/logs/backend:/tmp/logs
       - ./use-cases:/use-cases
+      - ./data/datasets:/datasets
+      - ./data/trained_runs:/trained_runs
       
     links: 
         - database
@@ -137,18 +171,20 @@ services:
      container_name: "orama-kafka-${ENVIRONMENT}"
      restart: always
      ports:
-       - "${KAFKA_BROKER_PORT}:9092"
-       - "${KAFKA_CONTROLLER_PORT}:9093"
+       - "${KAFKA_BROKER_PORT:-9092}:9092"
+       - "${KAFKA_CONTROLLER_PORT:-9093}:9093"
+       - "${KAFKA_EXTERNAL_PORT:-9094}:9094"
      volumes:
        - kafka_data:/tmp/kraft-combined-logs
      environment:
        KAFKA_PROCESS_ROLES: broker,controller
        KAFKA_NODE_ID: 1
-       KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://${KAFKA_HOST}:9092
+       KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:9094,CONTROLLER://:9093
+       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://${EXTERNAL_KAFKA_HOST:-localhost}:${KAFKA_EXTERNAL_PORT:-9094}
+       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
        KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
-       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@${KAFKA_HOST}:9093
+       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
        KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
        KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
@@ -171,8 +207,8 @@ services:
     environment:
       - ENVIRONMENT=${ENVIRONMENT}
       - WORKER_NAME=${WORKER_NAME}
-      - BACKEND_URL=${BACKEND_URL}
-      - KAFKA_URL=${KAFKA_URL}
+      - BACKEND_URL=${INTERNAL_BACKEND_URL:-http://backend:3001/backend/api/v1}
+      - KAFKA_URL=kafka:9092
     depends_on:
       kafka:
         condition: service_healthy
@@ -182,19 +218,20 @@ services:
     volumes:
        - "./predictor/model:/model"
        - "./predictor/dataset:/dataset"
-    ports:
-      - "${PREDICTOR_PORT}:5000"
+       - "./data/datasets:/datasets"
+       - "./data/trained_runs:/trained_runs"
     build: 
       context: ./predictor
       dockerfile: Dockerfile
+      args:
+        ENABLE_GPU: ${PREDICTOR_ENABLE_GPU:-false}
     image: oramaframework/predictor
     restart: always
     environment:
       - PYTHONUNBUFFERED=1
+      - ENABLE_GPU=${PREDICTOR_ENABLE_GPU:-false}
   halsteader:
     container_name: "orama-halsteader-${ENVIRONMENT}"
-    ports:
-      - "5001:3000"
     build: 
       context: ./halsteader
       dockerfile: Dockerfile

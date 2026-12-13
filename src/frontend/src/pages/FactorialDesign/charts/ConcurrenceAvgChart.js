@@ -1,9 +1,9 @@
 import { merge } from 'lodash';
 import ReactApexChart from 'react-apexcharts';
-import { useTheme } from '@material-ui/core/styles';
+import { useTheme } from '@mui/material/styles';
 
 // material
-import { Typography, Box, Grid } from '@material-ui/core';
+import { Typography, Box, Grid } from '@mui/material';
 //
 import { BaseOptionChart } from '../../../components/charts';
 
@@ -83,8 +83,18 @@ const ConcurrenceAvgChart = (props) => {
   const labels = extractLabels(benchmark)
 
 
-  const chartOptions = merge(BaseOptionChart(), {
-    stroke: { width: [1] },
+  const chartOptions = merge({}, BaseOptionChart(), {
+    chart: {
+      toolbar: {
+        show: true,
+        export: {
+          csv: { filename: `concurrence-avg-${benchmark?.id || 'chart'}` },
+          svg: { filename: `concurrence-avg-${benchmark?.id || 'chart'}` },
+          png: { filename: `concurrence-avg-${benchmark?.id || 'chart'}` }
+        }
+      }
+    },
+    stroke: { width: [2] },
     colors: [theme.palette.info.darker],
     plotOptions: { bar: { columnWidth: '11%', borderRadius: 4 } },
     fill: { type: ['solid'] },

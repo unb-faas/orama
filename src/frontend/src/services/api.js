@@ -1,32 +1,50 @@
 import axios from "axios"
 
 const urls = {
-  backend: process.env.REACT_APP_BACKEND_URL,
-  orchestrator: process.env.REACT_APP_ORCHESTRATOR_URL,
-  benchmarker: process.env.REACT_APP_BENCHMARKER_URL,
-  halsteader: process.env.REACT_APP_HALSTEADER_URL,
-  predictor: process.env.REACT_APP_PREDICTOR_URL,
+  backend: import.meta.env.VITE_BACKEND_URL || '/backend/api/v1',
+  orchestrator: import.meta.env.VITE_ORCHESTRATOR_URL || '/orchestrator/',
+  benchmarker: import.meta.env.VITE_BENCHMARKER_URL || '/benchmarker/',
+  halsteader: import.meta.env.VITE_HALSTEADER_URL || '/halsteader/',
+  predictor: import.meta.env.VITE_PREDICTOR_URL || '/predictor/',
 }
+
+const attachAuthHeader = (config) => {
+  const basicAuth = localStorage.getItem('orama_basic_auth');
+  if (basicAuth) {
+    config.headers.Authorization = `Basic ${basicAuth}`;
+  } else {
+    const token = localStorage.getItem('orama_auth_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+};
 
 const backend = axios.create({
   baseURL: urls.backend
 });
+backend.interceptors.request.use(attachAuthHeader);
 
 const orchestrator = axios.create({
   baseURL: urls.orchestrator
 });
+orchestrator.interceptors.request.use(attachAuthHeader);
 
 const benchmarker = axios.create({
   baseURL: urls.benchmarker
 });
+benchmarker.interceptors.request.use(attachAuthHeader);
 
 const halsteader = axios.create({
   baseURL: urls.halsteader
 });
+halsteader.interceptors.request.use(attachAuthHeader);
 
 const predictor = axios.create({
   baseURL: urls.predictor
 });
+predictor.interceptors.request.use(attachAuthHeader);
 
 const list = async (object, api = 'backend', params) => {
   const axiosOptions = {
@@ -170,6 +188,7 @@ const remove = async (object,api="backend") => {
 
 export const api = {
   urls,
+  backendClient: backend,
   list,
   get,
   post,

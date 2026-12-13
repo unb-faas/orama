@@ -4,12 +4,27 @@ USECASE=$2
 LOGFILE=/logs/${ID}/${USECASE}/provision.log
 PROVIDERS=$(ls /use-cases/${USECASE}/blueprints)
 COUNTER=$(echo ${PROVIDERS} | wc -l)
+
+extract_url() {
+    local provider=$1
+    local verb=$2
+    if [ ! -f "${LOGFILE}" ]; then
+        return
+    fi
+    grep "url = \"" "${LOGFILE}" \
+        | grep "${provider}_${verb}_url" \
+        | tail -n 1 \
+        | sed -r "s/\x1B\[([0-9]{1,3}(;[0-9]{1,2})?)?[mGK]//g" \
+        | awk -F' = ' '{print $2}' \
+        | tr -d '"\r\n '
+}
+
 echo "{"
 for PROVIDER in ${PROVIDERS}; do
-    GET_URL=$(cat ${LOGFILE} | grep "url =" | grep "${PROVIDER}_get_url" | awk -F' = ' '{print $2}' | sed -e 's/"//g' )
-    POST_URL=$(cat ${LOGFILE} | grep "url =" | grep "${PROVIDER}_post_url" | awk -F' = ' '{print $2}' | sed -e 's/"//g')
-    DELETE_URL=$(cat ${LOGFILE} | grep "url =" | grep "${PROVIDER}_delete_url" | awk -F' = ' '{print $2}' | sed -e 's/"//g')
-    PUT_URL=$(cat ${LOGFILE} | grep "url =" | grep "${PROVIDER}_put_url" | awk -F' = ' '{print $2}' | sed -e 's/"//g')
+    GET_URL=$(extract_url "${PROVIDER}" "get")
+    POST_URL=$(extract_url "${PROVIDER}" "post")
+    DELETE_URL=$(extract_url "${PROVIDER}" "delete")
+    PUT_URL=$(extract_url "${PROVIDER}" "put")
     echo "\"${PROVIDER}\":{"
         echo "\"get\":\"${GET_URL}\","
         echo "\"post\":\"${POST_URL}\","
@@ -21,5 +36,4 @@ for PROVIDER in ${PROVIDERS}; do
         echo ","
     fi
 done
-
 echo "}"

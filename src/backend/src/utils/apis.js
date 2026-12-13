@@ -11,7 +11,8 @@ const urls = {
   backend:process.env.REACT_APP_BACKEND_URL,
   orchestrator:process.env.REACT_APP_ORCHESTRATOR_URL,
   benchmarker:process.env.REACT_APP_BENCHMARKER_URL,
-  halsteader:process.env.REACT_APP_HALSTEADER_URL
+  halsteader:process.env.REACT_APP_HALSTEADER_URL,
+  predictor:process.env.REACT_APP_PREDICTOR_URL || 'http://predictor:5000/'
 }
 
 const backend = axios.create({
@@ -30,6 +31,12 @@ const halsteader = axios.create({
     baseURL: urls.halsteader,
     maxContentLength: Infinity, // Optional: for response body size
     maxBodyLength: Infinity,    // Set to Infinity for no limit     
+});
+
+const predictor = axios.create({
+    baseURL: urls.predictor,
+    maxContentLength: Infinity,
+    maxBodyLength: Infinity,
 });
 
 module.exports = {
@@ -51,6 +58,10 @@ module.exports = {
         })
       case "benchmarker":
         return benchmarker(axiosOptions).catch(err=>{
+          console.error(err)
+        })
+      case "predictor":
+        return predictor(axiosOptions).catch(err=>{
           console.error(err)
         })
       default:
@@ -84,6 +95,10 @@ module.exports = {
         return halsteader(axiosOptions).catch(err=>{
           console.error(err)
         })
+      case "predictor":
+        return predictor(axiosOptions).catch(err=>{
+          console.error(err)
+        })
       default:
         break;
     }
@@ -100,6 +115,8 @@ module.exports = {
         return urls.benchmarker
       case "halsteader":
         return urls.halsteader
+      case "predictor":
+        return urls.predictor
       default:
         break;
     }

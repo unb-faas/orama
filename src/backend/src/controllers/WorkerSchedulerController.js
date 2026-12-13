@@ -1,12 +1,44 @@
 const { Kafka } = require("kafkajs");
 const KAFKA_URL = process.env.KAFKA_URL
 
+let kafkaClient = null;
+let sharedProducer = null;
+let producerConnecting = null;
+
+const getConnectedProducer = async () => {
+  if (!kafkaClient) {
+    kafkaClient = new Kafka({
+      clientId: "orama",
+      brokers: [KAFKA_URL],
+    });
+  }
+  if (!sharedProducer) {
+    sharedProducer = kafkaClient.producer();
+    sharedProducer.on("producer.disconnect", () => {
+      sharedProducer = null;
+      producerConnecting = null;
+    });
+  }
+  if (!producerConnecting) {
+    producerConnecting = sharedProducer.connect().catch((err) => {
+      sharedProducer = null;
+      producerConnecting = null;
+      throw err;
+    });
+  }
+  await producerConnecting;
+  return sharedProducer;
+};
+
 module.exports = (app) => {
   const schedule = async (parameters) => {      
     try {
         return new Promise(async(resolve, reject) => {
             //  Get Active and Health Workers
             let workers = await getActiveWorkers()
+            if (!workers || workers.length === 0) {
+                return reject(new Error('No active healthy workers available'))
+            }
             
             //  Distribute the requests equally over the workers
             const slices = workers.length
@@ -33,16 +65,15 @@ module.exports = (app) => {
             workers = workers.filter(worker => worker.requests > 0)
 
             // Create a Kafka message for each Worker Job
-            workers.forEach(async worker => {
-                const tempPar = parameters
-                tempPar.requests = worker.requests
+            await Promise.all(workers.map(async worker => {
+                const tempPar = { ...parameters, requests: worker.requests }
                 await produce({
                     body:{
                         topic:worker.uuid,
                         content: {value:JSON.stringify({operation:'run','parameters':tempPar})}
                     }
                 })
-            })
+            }))
 
             // Wait until all jobs are done, that is, all partial result come
             let maxTentative = 300 //five minutes
@@ -51,9 +82,11 @@ module.exports = (app) => {
             while(requestBucket!=parameters.concurrence){
                 requestBucket = 0
                 partialResult = await app.controllers.BenchmarkExecutionPartialResultController.list({query:{size:999999, id_benchmark_execution:parameters.id, concurrence: parameters.concurrence, repetition:parameters.repetition}})
-                partialResult.data.forEach(result=>{
-                    requestBucket += result.requests
-                })
+                if (partialResult && Array.isArray(partialResult.data)) {
+                    partialResult.data.forEach(result=>{
+                        requestBucket += result.requests
+                    })
+                }
                 console.log(`Results received: ${requestBucket}/${parameters.concurrence} - Tentatives left: ${maxTentative}`)
                 await new Promise(resolve => setTimeout(resolve, 1000));
                 maxTentative--
@@ -62,7 +95,7 @@ module.exports = (app) => {
                     //Create a partial result with the difference between parameters.concurrence and requestBucket
                     const difference = parameters.concurrence - requestBucket
                     const errorSeries = []
-                    for (let index = 1; index < difference; index++) {
+                    for (let index = 0; index < difference; index++) {
                         errorSeries.push({
                             responseCode: "500",
                             success: "false",
@@ -130,24 +163,28 @@ module.exports = (app) => {
   };
 
   const produce = async (req, res) => {
-    const kafka = new Kafka({
-        clientId: "orama",
-        brokers: [KAFKA_URL],
-    });
-
     try {
       const { topic, content } = req.body;
-      const producer = kafka.producer();
-      await producer.connect();
-      await producer.send({
-        topic: topic,
-        messages: [content],
-      });
-      await producer.disconnect();
-      console.log("Produced on topic",topic)
-      return (res) ? res.status(200).json({ result: true }) : true
+      let producer = await getConnectedProducer();
+      try {
+        await producer.send({
+          topic: topic,
+          messages: [content],
+        });
+      } catch (sendErr) {
+        // Reconnect once if the cached producer connection dropped
+        sharedProducer = null;
+        producerConnecting = null;
+        producer = await getConnectedProducer();
+        await producer.send({
+          topic: topic,
+          messages: [content],
+        });
+      }
+      console.log("Produced on topic", topic);
+      return res ? res.status(200).json({ result: true }) : true;
     } catch (error) {
-      return (res) ? res.status(500).json(`Error: ${error}`) : true
+      return res ? res.status(500).json(`Error: ${error}`) : false;
     }
   };
 

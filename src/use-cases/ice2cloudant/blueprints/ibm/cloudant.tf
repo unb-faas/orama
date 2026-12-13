@@ -1,4 +1,4 @@
-# Cria a instância do Cloudant
+# Create the Cloudant instance
 resource "ibm_cloudant" "cloudant_instance" {
   name              = "orama-${var.USECASE}-db-${random_string.random.result}"
   location          = var.region
@@ -6,13 +6,13 @@ resource "ibm_cloudant" "cloudant_instance" {
   resource_group_id = ibm_resource_group.orama_rg.id
 }
 
-# Cria o db dentro da instância
+# Create the DB inside the instance
 resource "ibm_cloudant_database" "cloudant_db" {
   instance_crn = ibm_cloudant.cloudant_instance.crn
   db           = "orama-db"
 }
 
-# Criação das credenciais de acesso ao banco Cloudant
+# Create access credentials for the Cloudant database
 resource "ibm_resource_key" "cloudant_credentials" {
   name                 = "orama-${var.USECASE}-cred-${random_string.random.result}"
   role                 = "Manager"

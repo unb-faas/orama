@@ -17,8 +17,8 @@ const logStream = rfs.createStream(`${dirLogFiles}/${serviceName}.log`, {
 });
 
 const limiter = rateLimit({
-  windowMs: 1 * 5 * 1000, // 1 minute
-  max: 10000, // 1000 requests,
+  windowMs: 1 * 5 * 1000, // 5 seconds
+  limit: 10000, // 10000 requests
 });
 
 module.exports = (app) => {
@@ -39,11 +39,38 @@ module.exports = (app) => {
   }))
   app.use(bodyParser.json());
   app.use(bodyParser.urlencoded({ extended: true }));
-  app.use(cors(
-  {
-    origin: "*"
-  }
-  ));
+  const buildCorsOptions = () => {
+    const raw = (process.env.CORS_ORIGIN || "").trim();
+    const frontendPort = process.env.FRONTEND_PORT || "3000";
+    if (!raw) {
+      if (process.env.DOMAIN) {
+        const cleanDomain = process.env.DOMAIN.replace(/^https?:\/\//, "").replace(/\/.*$/, "").trim();
+        const allowed = new Set([
+          `https://${cleanDomain}`,
+          `http://${cleanDomain}`,
+          `http://localhost:${frontendPort}`,
+          `http://127.0.0.1:${frontendPort}`,
+          "http://localhost:3000",
+          "http://127.0.0.1:3000"
+        ]);
+        return {
+          origin: (origin, cb) => {
+            if (!origin || allowed.has(origin)) return cb(null, true);
+            return cb(new Error("Not allowed by CORS"));
+          }
+        };
+      }
+      return { origin: "*" };
+    }
+    const allowedOrigins = new Set(raw.split(",").map((o) => o.trim()).filter(Boolean));
+    return {
+      origin: (origin, cb) => {
+        if (!origin || allowedOrigins.has(origin)) return cb(null, true);
+        return cb(new Error("Not allowed by CORS"));
+      }
+    };
+  };
+  app.use(cors(buildCorsOptions()));
   app.use(compression());
   app.use(helmet());
   app.use(limiter);

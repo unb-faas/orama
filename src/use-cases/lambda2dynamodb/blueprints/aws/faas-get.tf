@@ -13,7 +13,7 @@ resource "aws_lambda_function" "get-faas" {
   s3_key        = "get.zip"
   role          = aws_iam_role.orama.arn
   handler       = "index.handler"
-  runtime       = "nodejs18.x"
+  runtime       = "nodejs24.x"
   memory_size   = var.memory
   environment {
     variables = {
@@ -108,5 +108,11 @@ resource "aws_api_gateway_deployment" "get-deploy" {
   ]
 
   rest_api_id = aws_api_gateway_rest_api.get-rest-api.id
-  stage_name  = "orama-get"
+
+}
+
+resource "aws_api_gateway_stage" "get-stage" {
+  deployment_id = aws_api_gateway_deployment.get-deploy.id
+  rest_api_id   = aws_api_gateway_rest_api.get-rest-api.id
+  stage_name    = "orama-get"
 }

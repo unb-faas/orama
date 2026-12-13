@@ -5,6 +5,7 @@ EXTRAVARS="$(echo ${3} | sed -e 's/\&/ /g')"
 PROVISION_FOLDER="/provisions/${ID}/${USECASE}"
 cd ${PROVISION_FOLDER}/blueprints
 PROVIDERS=$(ls)
+rm -f /logs/${ID}/${USECASE}/unprovision.log
 for PROVIDER in ${PROVIDERS};do
   if [ "$(echo ${PROVIDER} | sed -e 's/ //g')" == "aws" ]; then
     VARS="  -var AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID} \
@@ -42,10 +43,14 @@ for PROVIDER in ${PROVIDERS};do
   mkdir -p /logs/${ID}/${USECASE}/
   DATE=$(date +%Y-%m-%d-%H-%M-%S)
   echo "Unprovision started at ${DATE} on ${PROVIDER}"
-  for TF_VAR in ${EXTRAVARS}; do
-    export ${TF_VAR}
-  done
+  /usr/local/bin/terraform init -upgrade
+  if [ -n "${EXTRAVARS}" ]; then
+    for TF_VAR in ${EXTRAVARS}; do
+      export "${TF_VAR}"
+    done
+  fi
   /usr/local/bin/terraform destroy ${VARS} -auto-approve 2>&1 | tee -a /logs/${ID}/${USECASE}/unprovision.log
+  rm -rf .terraform/providers
   DATE=$(date +%Y-%m-%d-%H-%M-%S)
   echo "Unprovision finished at ${DATE} on ${PROVIDER}"
   cd -

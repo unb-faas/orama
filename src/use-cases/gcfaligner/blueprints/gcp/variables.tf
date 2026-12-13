@@ -18,12 +18,12 @@ variable "region" {
 
 variable "memory" {
   type = number
-  default = 128
+  default = 256
 }
 
 variable "max_instances" {
   type = number
-  default = 1000
+  default = 100
 }
 
 variable "funcput" {

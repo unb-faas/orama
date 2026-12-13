@@ -1,7 +1,7 @@
 import { Link as RouterLink, Outlet } from 'react-router-dom';
 // material
-import { styled } from '@material-ui/core/styles';
-import { Box } from '@material-ui/core';
+import { styled } from '@mui/material/styles';
+import { Box } from '@mui/material';
 
 // components
 import Logo from '../components/Logo';

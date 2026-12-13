@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import { useFormik, Form, FormikProvider } from 'formik';
 import arrowBackOutline from '@iconify/icons-eva/arrow-back-outline';
+import downloadOutline from '@iconify/icons-eva/download-outline';
 import checkCircleFill from '@iconify/icons-bi/check-circle-fill';
 import roundCancel from '@iconify/icons-ic/round-cancel';
 import { useNavigate, useParams, Link as RouterLink } from 'react-router-dom';
@@ -33,14 +34,15 @@ import {
         TableRow,
         TableHead,
         TableBody
-} from '@material-ui/core';
-import { LoadingButton } from '@material-ui/lab';
+} from '@mui/material';
+import { LoadingButton } from '@mui/lab';
 
 import { merge } from 'lodash';
 import ReactApexChart from 'react-apexcharts';
-import { useTheme, styled } from '@material-ui/core/styles';
+import { useTheme, styled } from '@mui/material/styles';
 import Scrollbar from '../../components/Scrollbar';
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
 import {api} from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
 
@@ -50,6 +52,9 @@ import { BaseOptionChart } from '../../components/charts';
 import { RepetitionAvgChart, ConcurrenceAvgChart, FractionsChart } from './charts';
 
 // ----------------------------------------------------------------------
+
+const fmt = (val, decimals = 2) =>
+  typeof val === 'number' && !Number.isNaN(val) ? val.toFixed(decimals) : 'N/A';
 
 const FactorialDesignAnalysis = (props)=> {
   const navigate = useNavigate();
@@ -99,13 +104,34 @@ const FactorialDesignAnalysis = (props)=> {
     }
   },[id]);
 
+  const handleDownloadJson = () => {
+    if (!data) return;
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `factorial-design-${data.id || id}-analysis.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Page title="Factorial Design Analysis | Orama Framework">
         <Container>
             <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-                <Typography variant="h4" gutterBottom>
+                <PageTitle section="factorialDesigns">
                     Factorial Design Analysis
-                </Typography>
+                </PageTitle>
+                <Button
+                    variant="outlined"
+                    startIcon={<Icon icon={downloadOutline} />}
+                    disabled={!data || !data.id}
+                    onClick={handleDownloadJson}
+                >
+                    Download JSON
+                </Button>
             </Stack>
                 <Box>
                         {(data && data.validate && !data.validate.result ? (
@@ -138,39 +164,39 @@ const FactorialDesignAnalysis = (props)=> {
                                                 <Stack spacing={3}>
                                                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>                                        
                                                         {(data && data.benchmarks && Object.keys(data.benchmarks).length) && Object.keys(data.benchmarks).map((row,idx)=>(
-                                                            <Box display="inline-block" style={{width:"100%"}} keys={idx}>
+                                                            <Box display="inline-block" style={{width:"100%"}} key={idx}>
                                                                 <Scrollbar>
                                                                     <Grid container>
-                                                                        <Grid xs={12}>
+                                                                        <Grid item xs={12}>
                                                                             <Typography variant="caption">Benchmark: </Typography><Typography variant="overline">{data.benchmarks[row].name}</Typography>
                                                                         </Grid>
 
-                                                                        <Grid xs={12}>
+                                                                        <Grid item xs={12}>
                                                                             <Typography variant="caption">Concurrences: </Typography><Typography variant="overline">{(data.benchmarks[row].execution)?Object.keys(data.benchmarks[row].execution.results.raw[1]).join(", "):null}</Typography>
                                                                         </Grid>
 
-                                                                        <Grid xs={12}>
+                                                                        <Grid item xs={12}>
                                                                             <Typography variant="caption">Repetitions: </Typography><Typography variant="overline">{(data.benchmarks[row].execution)?Object.keys(data.benchmarks[row].execution.results.raw).length:null}</Typography>
                                                                         </Grid>
 
-                                                                        <Grid xs={12}>
+                                                                        <Grid item xs={12}>
                                                                             <Typography variant="caption">Total requests: </Typography><Typography variant="overline">{(data.benchmarks[row].execution && data.benchmarks[row].execution.results && data.benchmarks[row].execution.results.requestCounter)?data.benchmarks[row].execution.results.requestCounter:0}</Typography>
                                                                         </Grid>
 
-                                                                        <Grid xs={12}>
+                                                                        <Grid item xs={12}>
                                                                             <Typography variant="caption">Failed requests: </Typography><Typography variant="overline">{(data.benchmarks[row].execution && data.benchmarks[row].execution.results && data.benchmarks[row].execution.results.requestFailedCounter)?data.benchmarks[row].execution.results.requestFailedCounter:0}</Typography>
                                                                         </Grid>
 
-                                                                        <Grid xs={12}>
-                                                                            <Typography variant="caption">Failure rate: </Typography><Typography variant="overline">{(data.benchmarks[row].execution && data.benchmarks[row].execution.results && data.benchmarks[row].execution.results.failureRate)?data.benchmarks[row].execution.results.failureRate.toFixed(2):0}%</Typography>
+                                                                        <Grid item xs={12}>
+                                                                            <Typography variant="caption">Failure rate: </Typography><Typography variant="overline">{(data.benchmarks[row].execution && data.benchmarks[row].execution.results && data.benchmarks[row].execution.results.failureRate)?fmt(data.benchmarks[row].execution.results.failureRate):0}%</Typography>
                                                                         </Grid>
 
 
-                                                                        <Grid xs={12} key="chartRepetition">
+                                                                        <Grid item xs={12} key="chartRepetition">
                                                                             <RepetitionAvgChart id="chartRepetition" benchmark={data.benchmarks[row]} title="Avg latencies per repetition for sucessful requests"  />
                                                                         </Grid>
 
-                                                                        <Grid xs={12} key="chartConcurrence">
+                                                                        <Grid item xs={12} key="chartConcurrence">
                                                                             <ConcurrenceAvgChart id="chartConcurrence" benchmark={data.benchmarks[row]} title="Avg latencies per concurrence for sucessful requests"  />
                                                                         </Grid>
                                                                     </Grid>
@@ -504,9 +530,9 @@ const FactorialDesignAnalysis = (props)=> {
                                                             <TableBody>
                                                                 <TableRow>
                                                                     <TableCell><Typography>{test.name}</Typography></TableCell>
-                                                                    <TableCell><Typography>{test.difference.toFixed(2)}</Typography></TableCell>
-                                                                    <TableCell><Typography>{test.standardDeviation.toFixed(2)}</Typography></TableCell>
-                                                                    <TableCell><Typography>{test.effectiveDof.toFixed(2)}</Typography></TableCell>
+                                                                    <TableCell><Typography>{fmt(test.difference)}</Typography></TableCell>
+                                                                    <TableCell><Typography>{fmt(test.standardDeviation)}</Typography></TableCell>
+                                                                    <TableCell><Typography>{fmt(test.effectiveDof)}</Typography></TableCell>
                                                                 </TableRow>
                                                             </TableBody>
                                                         </Table>
@@ -520,27 +546,34 @@ const FactorialDesignAnalysis = (props)=> {
                                                                 </TableRow>
                                                             </TableHead>
                                                             <TableBody>
-                                                                {(Object.keys(test.cis).map((ci,idx3) =>(
+                                                                {(Object.keys(test.cis || {}).map((ci,idx3) => {
+                                                                    const low = test.cis[ci]?.low;
+                                                                    const high = test.cis[ci]?.high;
+                                                                    const hasBounds = typeof low === 'number' && !Number.isNaN(low) && typeof high === 'number' && !Number.isNaN(high);
+                                                                    return (
                                                                     <TableRow key={idx3}>
-                                                                        <TableCell><Typography>{(ci*100).toFixed(2)}%</Typography></TableCell>
+                                                                        <TableCell><Typography>{(Number(ci)*100).toFixed(2)}%</Typography></TableCell>
                                                                         <TableCell>
                                                                             <Grid container>
-                                                                                <Typography>({`${test.cis[ci].low.toFixed(2)} , ${test.cis[ci].high.toFixed(2)}`})</Typography>
+                                                                                <Typography>{hasBounds ? `(${fmt(low)} , ${fmt(high)})` : 'N/A (insufficient DoF / zero variance)'}</Typography>
                                                                             </Grid>
                                                                         </TableCell>
                                                                         <TableCell>
-                                                                            {(test.cis[ci].low<0 && test.cis[ci].high>0)?(
-                                                                                <Tooltip title={`The difference is not significative with ${(ci*100).toFixed(2)}% of confidence`}>
+                                                                            {!hasBounds ? (
+                                                                                <Typography variant="caption" color="text.secondary">N/A</Typography>
+                                                                            ) : (low < 0 && high > 0) ? (
+                                                                                <Tooltip title={`The difference is not significative with ${(Number(ci)*100).toFixed(2)}% of confidence`}>
                                                                                     <Icon icon={roundCancel} fontSize="large" style={{color:theme.palette.error.main}}/>
                                                                                 </Tooltip>
                                                                             ):( 
-                                                                                <Tooltip title={`The difference is significative with ${(ci*100).toFixed(2)}% of confidence`}>
+                                                                                <Tooltip title={`The difference is significative with ${(Number(ci)*100).toFixed(2)}% of confidence`}>
                                                                                     <Icon icon={checkCircleFill} fontSize="large" style={{color:theme.palette.success.main}}/>
                                                                                 </Tooltip>
                                                                             )}
                                                                         </TableCell>
                                                                     </TableRow>
-                                                                )))}
+                                                                    );
+                                                                }))}
                                                             </TableBody>
                                                         </Table>
 
@@ -557,15 +590,15 @@ const FactorialDesignAnalysis = (props)=> {
                                                                 </TableRow>
                                                             </TableHead>
                                                             <TableBody>
-                                                                {(Object.keys(test.samples).map((sample,idx2) =>(
+                                                                {(Object.keys(test.samples || {}).map((sample,idx2) =>(
                                                                     <TableRow key={idx2}>
                                                                         <TableCell><Typography>{test.samples[sample].name}</Typography></TableCell>
                                                                         <TableCell><Typography>{test.samples[sample].count}</Typography></TableCell>
-                                                                        <TableCell><Typography>{test.samples[sample].mean.toFixed(2)}</Typography></TableCell>
-                                                                        <TableCell><Typography>{test.samples[sample].sumValue.toFixed(2)}</Typography></TableCell>
-                                                                        <TableCell><Typography>{test.samples[sample].sumSquareValue.toFixed(2)}</Typography></TableCell>
-                                                                        <TableCell><Typography>{test.samples[sample].sumSquareError.toFixed(2)}</Typography></TableCell>
-                                                                        <TableCell><Typography>{test.samples[sample].standardDeviation.toFixed(2)}</Typography></TableCell>
+                                                                        <TableCell><Typography>{fmt(test.samples[sample].mean)}</Typography></TableCell>
+                                                                        <TableCell><Typography>{fmt(test.samples[sample].sumValue)}</Typography></TableCell>
+                                                                        <TableCell><Typography>{fmt(test.samples[sample].sumSquareValue)}</Typography></TableCell>
+                                                                        <TableCell><Typography>{fmt(test.samples[sample].sumSquareError)}</Typography></TableCell>
+                                                                        <TableCell><Typography>{fmt(test.samples[sample].standardDeviation)}</Typography></TableCell>
                                                                     </TableRow>
                                                                 )))}
                                                             </TableBody>
@@ -585,8 +618,8 @@ const FactorialDesignAnalysis = (props)=> {
                 <Button
                     variant="contained"
                     component={RouterLink}
-                    to="../.."
-                    color="info"
+                    to="/dashboard/factorialDesigns"
+                    color="primary"
                     startIcon={<Icon icon={arrowBackOutline} />}
                 >
                     Back

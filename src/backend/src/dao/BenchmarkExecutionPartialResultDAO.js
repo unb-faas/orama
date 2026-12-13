@@ -91,10 +91,11 @@ const getPage = async (queryParams) => {
     return result;
 }
 
-const create = (params) => {
-    return conn(table)
+const create = async (params) => {
+    const rows = await conn(table)
         .returning('id')
         .insert(params)
+    return rows.map(row => (typeof row === 'object' && row !== null && 'id' in row) ? row.id : row)
 }
 
 const update = (id,params) => {

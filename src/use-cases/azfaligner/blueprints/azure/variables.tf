@@ -1,5 +1,5 @@
 variable "USECASE" {
-  type = string
+  type    = string
   default = "azfaligner"
 }
 
@@ -20,21 +20,21 @@ variable "TENANT_ID" {
 }
 
 variable "region" {
-  type = string
+  type    = string
   default = "westus"
 }
 
 variable "memory" {
-  type = number
-  default = 128
+  type    = number
+  default = 2048
 }
 
 variable "max_instances" {
-  type = number
-  default = 1000
+  type    = number
+  default = 100
 }
 
 variable "funcput" {
-    type = string
-    default = "../../faas/azure/put/put.zip"
+  type    = string
+  default = "../../faas/azure/put/put.zip"
 }

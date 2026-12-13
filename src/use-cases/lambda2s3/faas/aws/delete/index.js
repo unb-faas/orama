@@ -7,8 +7,8 @@
 *                        Framework
 */
 
-const AWS = require('aws-sdk');
-const s3 = new AWS.S3();
+const { S3Client, DeleteObjectCommand, HeadObjectCommand } = require('@aws-sdk/client-s3');
+const s3 = new S3Client({});
 const processResponse = require('./process-response');
 const MAIN_BUCKET = process.env.MAIN_BUCKET;
 const IS_CORS = true;
@@ -53,33 +53,21 @@ exports.handler = async event => {
   }
 };
 
-function removeObject(bucket, key){
-  return new Promise((resolve, reject) => {
-    var params = {
-      Bucket: bucket,
-      Key: key
-    };
-    
-    s3.deleteObject(params, function(err, data) {
-      if (err) reject(err)
-      else     resolve(data);          
-    })
-  })
+async function removeObject(bucket, key){
+  return s3.send(new DeleteObjectCommand({
+    Bucket: bucket,
+    Key: key
+  }));
 }
 
 async function checkObjectExists(bucket, objectKey) {
   try {
-    const params = {
+    await s3.send(new HeadObjectCommand({
       Bucket: bucket,
-      Key: objectKey 
-    }
-    const data = await s3.getObject(params).promise();
-    if (data){
-      return true
-    } else {
-      return false
-    }
+      Key: objectKey
+    }));
+    return true;
   } catch (e) {
-    return false
+    return false;
   }
 }

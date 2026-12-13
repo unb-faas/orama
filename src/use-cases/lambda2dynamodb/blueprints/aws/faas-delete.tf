@@ -13,7 +13,7 @@ resource "aws_lambda_function" "delete-faas" {
   s3_key        = "delete.zip"
   role          = aws_iam_role.orama.arn
   handler       = "index.handler"
-  runtime       = "nodejs18.x"
+  runtime       = "nodejs24.x"
   memory_size   = var.memory
   environment {
     variables = {
@@ -108,5 +108,11 @@ resource "aws_api_gateway_deployment" "delete-deploy" {
   ]
 
   rest_api_id = aws_api_gateway_rest_api.delete-rest-api.id
-  stage_name  = "orama-delete"
+
+}
+
+resource "aws_api_gateway_stage" "delete-stage" {
+  deployment_id = aws_api_gateway_deployment.delete-deploy.id
+  rest_api_id   = aws_api_gateway_rest_api.delete-rest-api.id
+  stage_name    = "orama-delete"
 }

@@ -1,8 +1,8 @@
 import { Icon } from '@iconify/react';
 import toolsIcon from '@iconify/icons-bi/tools';
 // material
-import { alpha, styled } from '@material-ui/core/styles';
-import { Card, Typography } from '@material-ui/core';
+import { alpha, styled } from '@mui/material/styles';
+import { Card, Typography } from '@mui/material';
 import { useState, useEffect } from 'react';
 
 // utils

@@ -1,6 +1,5 @@
 import PropTypes from 'prop-types';
-// material
-import { Box } from '@material-ui/core';
+import { Box } from '@mui/material';
 
 // ----------------------------------------------------------------------
 
@@ -9,5 +8,18 @@ Logo.propTypes = {
 };
 
 export default function Logo({ sx }) {
-  return <Box component="img" src="/static/orama-logo.svg" style={{ width: "99%", height: "99%", ...sx }} />;
+  return (
+    <Box
+      component="img"
+      src="/static/orama-logo.png"
+      alt="Orama++"
+      sx={{
+        height: 40,
+        width: 'auto',
+        objectFit: 'contain',
+        display: 'block',
+        ...sx
+      }}
+    />
+  );
 }

@@ -11,18 +11,20 @@
   "license": "ISC",
   "dependencies": {
     "ali-oss": "^6.17.1",
-    "axios": "^0.21.4",
-    "body-parser": "^1.19.0",
-    "compression": "^1.7.4",
+    "axios": "^1.7.9",
+    "body-parser": "^1.20.3",
+    "compression": "^1.7.5",
     "consign": "^0.1.6",
     "cors": "^2.8.5",
-    "express": "^4.17.1",
-    "express-rate-limit": "^5.0.0",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
     "hasha": "^5.2.2",
-    "helmet": "^3.21.2",
+    "helmet": "^8.0.0",
     "morgan": "^1.10.0",
-    "rotating-file-stream": "^2.1.5",
-    "swagger-autogen": "^2.5.10",
-    "swagger-ui-express": "^4.1.6"
+    "rotating-file-stream": "^3.2.5",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "swagger-autogen": "^2.23.7"
   }
 }

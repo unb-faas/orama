@@ -10,7 +10,8 @@ exports.seed = async function (knex, Promise) {
         {     
           id: 300,
           name: "AFC Calculator US-east",
-          acronym: "alicalc",
+          acronym: "afccalc",
+          type: "calculator",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -23,7 +24,8 @@ exports.seed = async function (knex, Promise) {
         {     
           id: 301,
           name: "AFC Calculator US-west",
-          acronym: "alicalc",
+          acronym: "afccalc",
+          type: "calculator",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -35,7 +37,8 @@ exports.seed = async function (knex, Promise) {
         {     
           id: 302,
           name: "AFC Calculator Europe",
-          acronym: "alicalc",
+          acronym: "afccalc",
+          type: "calculator",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -47,7 +50,8 @@ exports.seed = async function (knex, Promise) {
         {     
           id: 303,
           name: "AFC Calculator Asia",
-          acronym: "alicalc",
+          acronym: "afccalc",
+          type: "calculator",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -57,13 +61,14 @@ exports.seed = async function (knex, Promise) {
         },
         {     
           id: 304,
-          name: "AFC Calculator Australia",
-          acronym: "alicalc",
+          name: "AFC Calculator Singapore",
+          acronym: "afccalc",
+          type: "calculator",
           active: 1,
           id_provider:3,
           provisionable: 1,
           parameters:{
-            region: "ap-southeast-2"
+            region: "ap-southeast-1"
           }
         },
 
@@ -72,7 +77,8 @@ exports.seed = async function (knex, Promise) {
         {
           id: 310,
           name: "AFC for Database (TableStore) US-East",
-          acronym: "ali2tablestore",
+          acronym: "afc2tablestore",
+          type: "dbaas",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -84,7 +90,8 @@ exports.seed = async function (knex, Promise) {
         {
           id: 311,
           name: "AFC for Database (TableStore) US-West",
-          acronym: "ali2tablestore",
+          acronym: "afc2tablestore",
+          type: "dbaas",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -95,7 +102,8 @@ exports.seed = async function (knex, Promise) {
         {
           id: 312,
           name: "AFC for Database (TableStore) Europe",
-          acronym: "ali2tablestore",
+          acronym: "afc2tablestore",
+          type: "dbaas",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -106,7 +114,8 @@ exports.seed = async function (knex, Promise) {
         {
           id: 313,
           name: "AFC for Database (TableStore) Asia",
-          acronym: "ali2tablestore",
+          acronym: "afc2tablestore",
+          type: "dbaas",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -116,13 +125,14 @@ exports.seed = async function (knex, Promise) {
         },
         {
           id: 314,
-          name: "AFC for Database (TableStore) Australia",
-          acronym: "ali2tablestore",
+          name: "AFC for Database (TableStore) Singapore",
+          acronym: "afc2tablestore",
+          type: "dbaas",
           active: 1,
           id_provider:3,
           provisionable: 1,
           parameters:{
-            region: "ap-southeast-2"
+            region: "ap-southeast-1"
           }
         },
 
@@ -131,7 +141,8 @@ exports.seed = async function (knex, Promise) {
         {     
           id: 320,
           name: "AFC for Object storage (OSS) US-East",
-          acronym: "ali2oss",
+          acronym: "afc2oss",
+          type: "object_storage",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -143,7 +154,8 @@ exports.seed = async function (knex, Promise) {
         {     
           id: 321,
           name: "AFC for Object storage (OSS) US-West",
-          acronym: "ali2oss",
+          acronym: "afc2oss",
+          type: "object_storage",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -155,7 +167,8 @@ exports.seed = async function (knex, Promise) {
         {     
           id: 322,
           name: "AFC for Object storage (OSS) Europe",
-          acronym: "ali2oss",
+          acronym: "afc2oss",
+          type: "object_storage",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -167,7 +180,8 @@ exports.seed = async function (knex, Promise) {
         {     
           id: 323,
           name: "AFC for Object storage (OSS) Asia",
-          acronym: "ali2oss",
+          acronym: "afc2oss",
+          type: "object_storage",
           active: 1,
           id_provider:3,
           provisionable: 1,
@@ -178,17 +192,66 @@ exports.seed = async function (knex, Promise) {
 
         {     
           id: 324,
-          name: "AFC for Object storage (OSS) Australia",
-          acronym: "ali2oss",
+          name: "AFC for Object storage (OSS) Singapore",
+          acronym: "afc2oss",
+          type: "object_storage",
           active: 1,
           id_provider:3,
           provisionable: 1,
           parameters:{
-            region: "ap-southeast-2"
+            region: "ap-southeast-1"
           }
         },
+
+        // Sequence Aligner (FaaS) for AFMC framework
+
+        {
+          id: 394,
+          name: "AFC (512mb) with sequence aligner",
+          acronym: "afcaligner",
+          type: "genetic_aligner",
+          active: 1,
+          id_provider: 3,
+          provisionable: 1,
+          parameters: { memory: 512 }
+        },
+        {
+          id: 395,
+          name: "AFC (1024mb) with sequence aligner",
+          acronym: "afcaligner",
+          type: "genetic_aligner",
+          active: 1,
+          id_provider: 3,
+          provisionable: 1,
+          parameters: { memory: 1024 }
+        },
+        {
+          id: 396,
+          name: "AFC (2048mb) with sequence aligner",
+          acronym: "afcaligner",
+          type: "genetic_aligner",
+          active: 1,
+          id_provider: 3,
+          provisionable: 1,
+          parameters: { memory: 2048 }
+        },
+        {
+          id: 397,
+          name: "AFC (4096mb) with sequence aligner",
+          acronym: "afcaligner",
+          type: "genetic_aligner",
+          active: 1,
+          id_provider: 3,
+          provisionable: 1,
+          parameters: { memory: 4096 }
+        },
        
-      ]);
+      ])
+      .then(() =>
+        knex.raw(
+          "UPDATE tb_usecase u SET id_usecase_type = t.id FROM tb_usecase_type t WHERE LOWER(u.type) = LOWER(t.slug) AND u.id_usecase_type IS NULL"
+        )
+      );
     });
   
 };

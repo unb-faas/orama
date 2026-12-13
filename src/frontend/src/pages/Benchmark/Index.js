@@ -2,10 +2,17 @@ import { filter } from 'lodash';
 import { Icon } from '@iconify/react';
 import { useState , useEffect} from 'react';
 import plusFill from '@iconify/icons-eva/plus-fill';
+import playCircleFill from '@iconify/icons-eva/play-circle-fill';
+import stopCircleFill from '@iconify/icons-eva/stop-circle-fill';
+import activityFill from '@iconify/icons-eva/activity-fill';
 import { Link as RouterLink } from 'react-router-dom';
 // material
 import {
   Card,
+  CardContent,
+  Chip,
+  Grid,
+  IconButton,
   Table,
   Stack,
   Button,
@@ -20,14 +27,17 @@ import {
   TablePagination,
   Tooltip,
   CircularProgress
-} from '@material-ui/core';
+} from '@mui/material';
 import LinearProgress from '@mui/material/LinearProgress';
 
 // components
 import { withSnackbar } from '../../hooks/withSnackbar';
 import Page from '../../components/Page';
+import PageTitle from '../../components/PageTitle';
 import Scrollbar from '../../components/Scrollbar';
 import SearchNotFound from '../../components/SearchNotFound';
+import ViewModeToggle, { useViewMode } from '../../components/ViewModeToggle';
+import InputLevelsDialog from '../../components/InputLevelsDialog';
 import { BenchmarkListHead, BenchmarkListToolbar, BenchmarkMoreMenu } from '../../components/_dashboard/benchmark';
 import {api} from '../../services';
 
@@ -45,7 +55,7 @@ const TABLE_HEAD = [
   { id: '' }
 ];
 
-const moment = require('moment');  
+import moment from 'moment';  
 
 // ----------------------------------------------------------------------
 
@@ -85,11 +95,63 @@ const Benchmarks = (props) => {
   const [DATALIST, setDATALIST] = useState([]);
   const [providers, setProviders] = useState({});
   const [usecases, setUsecases] = useState({});
+  const [usecaseStatuses, setUsecaseStatuses] = useState({});
   const [total, setTotal] = useState(0);
-  const [onlyWithExecutions, setOnlyWithExecutions] = useState(localStorage.getItem('benchmark-only-with-executions') ? localStorage.getItem('benchmark-only-with-executions') : false);
-  
-  const getData = (page,rowsPerPage,orderBy,order,filterName) =>{
-    const params = {page,size:rowsPerPage,provider_active:1,usecase_active:1,"orderBy":orderBy,"order":order,"filterName":filterName, "onlyWithExecutions":onlyWithExecutions}
+  const [viewMode, handleViewModeChange] = useViewMode('orama-view-benchmarks', 'cards');
+  const [filterProviders, setFilterProviders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('benchmark-filter-providers');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [filterUsecases, setFilterUsecases] = useState(() => {
+    try {
+      const saved = localStorage.getItem('benchmark-filter-usecases');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [filterStatuses, setFilterStatuses] = useState(() => {
+    try {
+      const saved = localStorage.getItem('benchmark-filter-statuses');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [openInputLevelsDialog, setOpenInputLevelsDialog] = useState(false);
+
+  const getData = (
+    page,
+    rowsPerPage,
+    orderBy,
+    order,
+    filterName,
+    providerIds = filterProviders,
+    usecaseIds = filterUsecases,
+    statusesFilter = filterStatuses
+  ) => {
+    const params = {
+      page,
+      size: rowsPerPage,
+      provider_active: 1,
+      usecase_active: 1,
+      orderBy,
+      order,
+      filterName
+    };
+    if (Array.isArray(providerIds) && providerIds.length > 0) {
+      params.id_provider = providerIds.join(',');
+    }
+    if (Array.isArray(usecaseIds) && usecaseIds.length > 0) {
+      params.id_usecase = usecaseIds.join(',');
+    }
+    if (Array.isArray(statusesFilter) && statusesFilter.length > 0) {
+      params.statuses = statusesFilter.join(',');
+    }
     api.list('benchmark','backend',params).then(res=>{
       setDATALIST(res.data.data)
       setTotal(res.data.total)
@@ -134,7 +196,47 @@ const Benchmarks = (props) => {
     getUsecasesData()
     const interval=setInterval(getData,5000,page,rowsPerPage,orderBy,order,filterName)
     return()=>clearInterval(interval)
-  },[control]); 
+  },[control]);
+
+  const hasValidActivationUrl = (usecase, activationUrl) => {
+    if (!usecase || !usecase.urls || !activationUrl) return false;
+    return Object.values(usecase.urls).some(
+      (providerUrls) =>
+        providerUrls &&
+        typeof providerUrls[activationUrl] === 'string' &&
+        providerUrls[activationUrl].trim() !== ''
+    );
+  };
+
+  useEffect(() => {
+    const seen = new Set();
+    DATALIST.forEach((row) => {
+      const uc = usecases[row.id_usecase];
+      if (
+        uc &&
+        parseInt(uc.provisionable, 10) === 1 &&
+        hasValidActivationUrl(uc, row.activation_url) &&
+        !seen.has(uc.id)
+      ) {
+        seen.add(uc.id);
+        api.list(`status/${uc.id}/${uc.acronym}`, 'orchestrator').then((res) => {
+          if (res && res.data) {
+            setUsecaseStatuses((prev) => ({ ...prev, [uc.id]: res.data }));
+          }
+        }).catch(() => {});
+      }
+    });
+  }, [DATALIST, usecases]);
+
+  const isBenchmarkReady = (row) => {
+    const uc = usecases && usecases[row.id_usecase];
+    if (!hasValidActivationUrl(uc, row.activation_url)) return false;
+    if (parseInt(uc.provisionable, 10) === 1) {
+      const st = usecaseStatuses[uc.id];
+      if (st && parseInt(st.status, 10) !== 2) return false;
+    }
+    return true;
+  };
 
   const handleRequestSort = (event, property) => {
     const isAsc = orderBy === property && order === 'asc';
@@ -192,9 +294,68 @@ const Benchmarks = (props) => {
     setControl(!control)
   };
 
+  const providerList = Object.values(providers);
+  const usecaseList = Object.values(usecases).filter(
+    (u) => filterProviders.length === 0 || filterProviders.includes(String(u.id_provider))
+  );
+
+  const handleFilterByProviders = (event) => {
+    const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
+    let val = raw;
+    if (raw.includes('__ALL__')) {
+      const allIds = providerList.map((p) => String(p.id));
+      val = filterProviders.length === allIds.length ? [] : allIds;
+    }
+    localStorage.setItem('benchmark-filter-providers', JSON.stringify(val));
+    setFilterProviders(val);
+    setPage(0);
+    setControl(!control);
+  };
+
+  const handleFilterByUsecases = (event) => {
+    const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
+    let val = raw;
+    if (raw.includes('__ALL__')) {
+      const allIds = usecaseList.map((u) => String(u.id));
+      val = filterUsecases.length === allIds.length ? [] : allIds;
+    }
+    localStorage.setItem('benchmark-filter-usecases', JSON.stringify(val));
+    setFilterUsecases(val);
+    setPage(0);
+    setControl(!control);
+  };
+
+  const handleFilterByStatuses = (event) => {
+    const raw = typeof event.target.value === 'string' ? event.target.value.split(',') : event.target.value;
+    let val = raw;
+    if (raw.includes('__ALL__')) {
+      const allStatuses = ['ready', 'idle', 'with_executions'];
+      val = filterStatuses.length === allStatuses.length ? [] : allStatuses;
+    }
+    localStorage.setItem('benchmark-filter-statuses', JSON.stringify(val));
+    setFilterStatuses(val);
+    setPage(0);
+    setControl(!control);
+  };
+
+  const handleClearFilters = () => {
+    localStorage.setItem('benchmark-search', '');
+    localStorage.setItem('benchmark-filter-providers', JSON.stringify([]));
+    localStorage.setItem('benchmark-filter-usecases', JSON.stringify([]));
+    localStorage.setItem('benchmark-filter-statuses', JSON.stringify([]));
+    setFilterName('');
+    setFilterProviders([]);
+    setFilterUsecases([]);
+    setFilterStatuses([]);
+    setPage(0);
+    setControl(!control);
+  };
+
   const checkWorkers = async () => {
     const worker_list = await api.list('worker','backend',{});
-    return worker_list.data.data.filter(worker => parseInt(worker.health,10) === 1).length;
+    return worker_list.data.data.filter(
+      (worker) => parseInt(worker.active, 10) === 1 && parseInt(worker.health, 10) === 1
+    ).length;
   }
 
   const playBenchmark = async (id) =>{
@@ -240,7 +401,7 @@ const Benchmarks = (props) => {
         }
       }
     } else {
-      props.showMessageError(`Aborted! None workers are Health`)
+      props.showMessageError(`Aborted! No active healthy workers available.`)
     }
   }
 
@@ -286,30 +447,48 @@ const Benchmarks = (props) => {
     }
   }
 
-  const emptyRows = page > 0 ? Math.max(0, (1 + page) * rowsPerPage - DATALIST.length) : 0;
-
-  const handleChangeOnlyWithExecutions = (event) => {
-    localStorage.setItem('benchmark-only-with-executions', event.target.checked);
-    setOnlyWithExecutions(event.target.checked);
-    setPage(0);
-    setControl(!control)
-  };
+  const emptyRows = page > 0 ? Math.max(0, rowsPerPage - DATALIST.length) : 0;
 
   return (
     <Page title="Benchmarks | Orama Framework">
       <Container>
         <Stack direction="row" alignItems="center" justifyContent="space-between" mb={5}>
-          <Typography variant="h4" gutterBottom>
-            Benchmarks
-          </Typography>
-          <Button
-            variant="contained"
-            component={RouterLink}
-            to="create"
-            startIcon={<Icon icon={plusFill} />}
+          <PageTitle
+            section="benchmarks"
+            info={{
+              title: 'Benchmarks',
+              purpose:
+                'Benchmarks define load-testing experiments against a Use Case, configuring concurrency levels, repetitions, warmup settings, and workload parameters to measure latency, throughput, failures, and cost.',
+              operations: [
+                { name: 'New Benchmark', description: 'Create a benchmark linked to a Use Case and configure concurrences, repetitions, warmup, and JSON parameters.' },
+                { name: 'Filter', description: 'Filter benchmarks by name, Provider, Use Case, or execution status (Idle, Ready, With Executions).' },
+                { name: 'Play / Stop', description: 'Start or abort a benchmark run from the row menu (⋮). Requires the Use Case to be Ready and at least one active Worker.' },
+                { name: 'Executions', description: 'Open the detailed executions page to view charts, statistics, and raw CSV/JSON results.' },
+                { name: 'Compare (2 items)', description: 'Select two benchmarks using the checkboxes and click Compare in the toolbar to compare latency, failures, and warmup charts side by side.' },
+                { name: 'Edit / Delete', description: 'Modify benchmark settings or remove a benchmark (executions must be removed first).' }
+              ],
+              tip: 'Make sure the target Use Case is provisioned (Ready) and at least one Worker is online before clicking Play.'
+            }}
           >
-            New Benchmark
-          </Button>
+            Benchmarks ({total})
+          </PageTitle>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <ViewModeToggle value={viewMode} onChange={handleViewModeChange} />
+            <Button
+              variant="outlined"
+              onClick={() => setOpenInputLevelsDialog(true)}
+            >
+              Manage Input Levels
+            </Button>
+            <Button
+              variant="contained"
+              component={RouterLink}
+              to="create"
+              startIcon={<Icon icon={plusFill} />}
+            >
+              New Benchmark
+            </Button>
+          </Stack>
         </Stack>
 
         <Card>
@@ -317,12 +496,20 @@ const Benchmarks = (props) => {
             numSelected={selected.length}
             filterName={filterName}
             onFilterName={handleFilterByName}
+            providers={providerList}
+            filterProviders={filterProviders}
+            onFilterProviders={handleFilterByProviders}
+            usecases={usecaseList}
+            filterUsecases={filterUsecases}
+            onFilterUsecases={handleFilterByUsecases}
+            filterStatuses={filterStatuses}
+            onFilterStatuses={handleFilterByStatuses}
+            onClearFilters={handleClearFilters}
             selected={selected}
             setSelected={setSelected}
             playBenchmark={playBenchmark}
-            onlyWithExecutions={onlyWithExecutions}
-            handleChangeOnlyWithExecutions={handleChangeOnlyWithExecutions}
           /> 
+          {viewMode === 'table' ? (
           <Scrollbar>
             <TableContainer sx={{ minWidth: 800 }}>
               <Table>
@@ -386,7 +573,7 @@ const Benchmarks = (props) => {
                             (
                               <div>
                                 {
-                                  (usecases && usecases[row.id_usecase] && usecases[row.id_usecase].urls && Object.keys(usecases[row.id_usecase].urls).length > 0 && activation_url) ? 
+                                  isBenchmarkReady(row) ? 
                                   (
                                     <Typography variant="overline">Ready</Typography>
                                   )
@@ -400,7 +587,39 @@ const Benchmarks = (props) => {
                             }
                           </TableCell>
                           <TableCell align="right">
-                            <BenchmarkMoreMenu usecases={usecases} row={row} props={props} getData={getData} repetitions={repetitions} concurrences={concurrences.list} id_benchmark={id} id_usecase={id_usecase} usecase_acronym={(usecases[id_usecase])?usecases[id_usecase].acronym:null} playBenchmark={playBenchmark} stopBenchmark={stopBenchmark}/>
+                            <Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center">
+                              {parseInt(execution_running, 10) > 0 ? (
+                                <Tooltip title="Stop Benchmark">
+                                  <IconButton size="small" color="warning" onClick={() => stopBenchmark(id)}>
+                                    <Icon icon={stopCircleFill} width={20} height={20} />
+                                  </IconButton>
+                                </Tooltip>
+                              ) : (
+                                <Tooltip title={isBenchmarkReady(row) ? 'Run Benchmark' : 'Use Case not ready'}>
+                                  <span>
+                                    <IconButton
+                                      size="small"
+                                      color="success"
+                                      disabled={!isBenchmarkReady(row)}
+                                      onClick={() => playBenchmark(id)}
+                                    >
+                                      <Icon icon={playCircleFill} width={20} height={20} />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              )}
+                              <Tooltip title="View Executions">
+                                <IconButton
+                                  size="small"
+                                  color="info"
+                                  component={RouterLink}
+                                  to={`/dashboard/benchmarks/executions/${id}`}
+                                >
+                                  <Icon icon={activityFill} width={20} height={20} />
+                                </IconButton>
+                              </Tooltip>
+                              <BenchmarkMoreMenu usecases={usecases} isReady={isBenchmarkReady(row)} row={row} props={props} getData={getData} repetitions={repetitions} concurrences={concurrences.list} id_benchmark={id} id_usecase={id_usecase} usecase_acronym={(usecases[id_usecase])?usecases[id_usecase].acronym:null} playBenchmark={playBenchmark} stopBenchmark={stopBenchmark}/>
+                            </Stack>
                           </TableCell>
                         </TableRow>
                       );
@@ -415,7 +634,15 @@ const Benchmarks = (props) => {
                   <TableBody>
                     <TableRow>
                       <TableCell align="center" colSpan={10} sx={{ py: 3 }}>
-                        <SearchNotFound searchQuery={filterName} />
+                        <SearchNotFound
+                          searchQuery={filterName || ''}
+                          hasFilters={Boolean(
+                            (filterName && filterName.trim()) ||
+                              filterProviders.length > 0 ||
+                              filterUsecases.length > 0 ||
+                              filterStatuses.length > 0
+                          )}
+                        />
                       </TableCell>
                     </TableRow>
                   </TableBody>
@@ -423,6 +650,124 @@ const Benchmarks = (props) => {
               </Table>
             </TableContainer>
           </Scrollbar>
+          ) : (
+            <Box sx={{ p: 2.5 }}>
+              {!DATALIST.length ? (
+                <SearchNotFound
+                  searchQuery={filterName || ''}
+                  hasFilters={Boolean(
+                    (filterName && filterName.trim()) ||
+                      filterProviders.length > 0 ||
+                      filterUsecases.length > 0 ||
+                      filterStatuses.length > 0
+                  )}
+                />
+              ) : (
+                <>
+                  <Stack direction="row" alignItems="center" spacing={1} mb={1.5}>
+                    <Checkbox
+                      size="small"
+                      indeterminate={selected.length > 0 && selected.length < DATALIST.length}
+                      checked={DATALIST.length > 0 && selected.length === DATALIST.length}
+                      onChange={handleSelectAllClick}
+                    />
+                    <Typography variant="body2" color="text.secondary">
+                      Select all visible ({DATALIST.length})
+                    </Typography>
+                  </Stack>
+                  <Grid container spacing={2.5}>
+                    {DATALIST.map((row) => {
+                      const { id, id_provider, id_usecase, concurrences, repetitions, name, description, execution_error, execution_running, execution_percent } = row;
+                      const isItemSelected = selected.indexOf(id) !== -1;
+                      const ready = isBenchmarkReady(row);
+                      const running = parseInt(execution_running, 10) > 0;
+                      const progress = execution_percent ? execution_percent * 100 : 0;
+
+                      return (
+                        <Grid item xs={12} sm={6} md={4} key={id}>
+                          <Card
+                            variant="outlined"
+                            sx={{
+                              height: '100%',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              justifyContent: 'space-between',
+                              borderColor: isItemSelected ? 'primary.main' : undefined,
+                              boxShadow: isItemSelected ? 2 : 0
+                            }}
+                          >
+                          <CardContent>
+                            <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1} mb={1}>
+                              <Stack direction="row" alignItems="center" spacing={0.5}>
+                                <Checkbox size="small" checked={isItemSelected} onChange={(e) => handleClick(e, id)} />
+                                <Typography variant="subtitle1">{name}</Typography>
+                              </Stack>
+                              <Chip
+                                size="small"
+                                color={parseInt(execution_error, 10) > 0 ? 'error' : running ? 'info' : ready ? 'success' : 'default'}
+                                label={parseInt(execution_error, 10) > 0 ? 'Error' : running ? 'Running' : ready ? 'Ready' : 'Idle'}
+                              />
+                            </Stack>
+                            {description && (
+                              <Typography variant="caption" color="text.secondary" display="block" mb={1.5}>
+                                {description}
+                              </Typography>
+                            )}
+                            <Stack direction="row" spacing={0.75} mb={1.5} flexWrap="wrap">
+                              {providers[id_provider] && (
+                                <Chip size="small" variant="outlined" color="primary" label={providers[id_provider].acronym.toUpperCase()} />
+                              )}
+                              {usecases[id_usecase] && (
+                                <Chip size="small" variant="outlined" label={usecases[id_usecase].acronym} />
+                              )}
+                            </Stack>
+                            <Grid container spacing={1} mb={1.5}>
+                              <Grid item xs={6}>
+                                <Box sx={{ p: 1, borderRadius: 1, bgcolor: 'background.neutral' }}>
+                                  <Typography variant="caption" color="text.secondary" display="block">Concurrences</Typography>
+                                  <Typography variant="subtitle2" noWrap>{concurrences.list.join(', ')}</Typography>
+                                </Box>
+                              </Grid>
+                              <Grid item xs={6}>
+                                <Box sx={{ p: 1, borderRadius: 1, bgcolor: 'background.neutral' }}>
+                                  <Typography variant="caption" color="text.secondary" display="block">Repetitions</Typography>
+                                  <Typography variant="subtitle2">{repetitions}</Typography>
+                                </Box>
+                              </Grid>
+                            </Grid>
+                            {running && <LinearProgressWithLabel value={progress} />}
+                          </CardContent>
+                          <Box sx={{ px: 2, pb: 2, display: 'flex', justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap' }}>
+                            {running ? (
+                              <Button size="small" variant="outlined" color="warning" startIcon={<Icon icon={stopCircleFill} />} onClick={() => stopBenchmark(id)}>
+                                Stop
+                              </Button>
+                            ) : (
+                              <Button size="small" variant="contained" color="success" disabled={!ready} startIcon={<Icon icon={playCircleFill} />} onClick={() => playBenchmark(id)}>
+                                Play
+                              </Button>
+                            )}
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              color="info"
+                              component={RouterLink}
+                              to={`/dashboard/benchmarks/executions/${id}`}
+                              startIcon={<Icon icon={activityFill} />}
+                            >
+                              Executions
+                            </Button>
+                            <BenchmarkMoreMenu usecases={usecases} isReady={ready} row={row} props={props} getData={getData} repetitions={repetitions} concurrences={concurrences.list} id_benchmark={id} id_usecase={id_usecase} usecase_acronym={(usecases[id_usecase])?usecases[id_usecase].acronym:null} playBenchmark={playBenchmark} stopBenchmark={stopBenchmark}/>
+                          </Box>
+                        </Card>
+                      </Grid>
+                    );
+                  })}
+                  </Grid>
+                </>
+              )}
+            </Box>
+          )}
 
           <TablePagination
             rowsPerPageOptions={[5, 10, 25]}
@@ -435,6 +780,11 @@ const Benchmarks = (props) => {
           />
         </Card>
       </Container>
+      <InputLevelsDialog
+        open={openInputLevelsDialog}
+        onClose={() => setOpenInputLevelsDialog(false)}
+        onChanged={getData}
+      />
     </Page>
   );
 }

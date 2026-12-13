@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { Icon } from '@iconify/react';
 import searchFill from '@iconify/icons-eva/search-fill';
+import closeFill from '@iconify/icons-eva/close-fill';
 import trash2Fill from '@iconify/icons-eva/trash-2-fill';
 import roundFilterList from '@iconify/icons-ic/round-filter-list';
 import outlineRefresh from '@iconify/icons-ic/outline-refresh';
@@ -8,7 +9,7 @@ import { Link as RouterLink } from 'react-router-dom';
 
 
 // material
-import { styled } from '@material-ui/core/styles';
+import { styled } from '@mui/material/styles';
 import {
   Box,
   Toolbar,
@@ -18,7 +19,7 @@ import {
   OutlinedInput,
   InputAdornment,
   Button
-} from '@material-ui/core';
+} from '@mui/material';
 
 // ----------------------------------------------------------------------
 
@@ -67,13 +68,28 @@ export default function FactorialDesignListToolbar({ numSelected, filterName, on
       ) : (
         <Box>
           <SearchStyle
-            value={filterName}
+            value={filterName || ''}
             onChange={onFilterName}
             placeholder="Search factorial design..."
             startAdornment={
               <InputAdornment position="start">
                 <Box component={Icon} icon={searchFill} sx={{ color: 'text.disabled' }} />
               </InputAdornment>
+            }
+            endAdornment={
+              filterName ? (
+                <InputAdornment position="end">
+                  <Tooltip title="Clear filter">
+                    <IconButton
+                      size="small"
+                      aria-label="Clear filter"
+                      onClick={() => onFilterName({ target: { value: '' } })}
+                    >
+                      <Icon icon={closeFill} width={18} height={18} />
+                    </IconButton>
+                  </Tooltip>
+                </InputAdornment>
+              ) : null
             }
           /> 
         </Box>
