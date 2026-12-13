@@ -63,6 +63,8 @@ The **API to DBaaS** use cases provision three serverless CRUD operations (**GET
 - **Permissions & Destroy Note:** Requires `AliyunOTSFullAccess` and `AliyunVPCFullAccess` (plus FC, OSS, and Log). Unprovisioning TableStore instances in Alibaba Cloud can take 5–15 minutes due to VPC detachment.
 - **Seeded Regions (IDs `310`–`314`):** `us-east-1`, `us-west-1`, `eu-central-1`, `cn-hongkong`, `ap-southeast-1` (Singapore).
 
+![afc2tablestore](../../diagrams/usecases/afc2tablestore.jpg)
+
 ### 2.5 IBM Cloud (`ice2cloudant`)
 - **Database:** IBM Cloudant Lite instance (`ibm_cloudant`), database `orama-db` (`ibm_cloudant_database`), and IAM credentials (`ibm_resource_key`), accessed via Cloudant HTTP API with cached IAM Bearer tokens.
 - **Endpoints:**
