@@ -20,6 +20,8 @@ src/data/jsons/
 src/data/reports/
 src/data/benchmarker/
 src/data/certbot/
+src/data/datasets/
+src/data/trained_runs/
 swagger.json
 swagger-temp.json
 .env
