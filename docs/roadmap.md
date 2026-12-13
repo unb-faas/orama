@@ -9,7 +9,7 @@ Several previously identified architectural and feature gaps have already been r
 - **Multi-Cloud Parity & Terraform Modernization**: Upgraded Terraform and provider runtimes across all 5 clouds (`aws`, `gcp`, `azure`, `alibaba`/`afc`, `ibm`/`ice`), achieving full parity across all 4 use-case families (Calculators, Object Storage, DBaaS including `afc2tablestore`, and Genetic Sequence Aligner including `azfaligner`, `afcaligner`, and `icealigner`).
 - **Reverse Proxy, Basic Auth & SSL**: Routed all backend/service APIs through Nginx (disabling direct exposed backend ports), added `.env`-backed Basic Authentication across APIs and Swagger UI, and added optional automated Let's Encrypt SSL (`ENABLE_SSL` + `DOMAIN`).
 - **Frontend Tooling & UX Modernization**: Migrated `src/frontend` from CRA 4 to **Vite**, upgraded `@mui/material` to `^5.16.7` and `axios` to `^1.7.9`, made Code Prediction providers dynamic from the database, and improved Cost Estimation, Factorial Design, Benchmark Comparison, and Use Case management UX.
-- **Partial Orchestrator & Scheduler Fixes**: Fixed the `TF_VAR_${row}` typo in `ScriptsController.js` `unprovision` and fixed the shared-object `tempPar` mutation (`{ ...parameters, requests: worker.requests }` with `Promise.all`) in `WorkerSchedulerController.js`.
+- **Phase 1 (`P0`) Correctness & Orchestrator Security**: Fixed the `20250501185204_add_costs_to_provider.js` migration syntax error, hardened `WorkerSchedulerController.js` (0-worker guard, timeout off-by-one fix, singleton Kafka producer reuse), hardened `ScriptsController.js` + `execShell.js` (`execFile` with validated `id`/`usecase`/`TF_VAR_*` env vars), and eliminated the module-scope race condition in `utils/metrics.js`.
 - **Use-Case Documentation**: Organized detailed per-category documentation and architecture diagrams under [`docs/usecases/`](usecases/).
 
 ### Remaining Technical Debt
@@ -31,53 +31,13 @@ Each initiative below is broken into self-contained **Agent Tasks** with:
 
 ---
 
-## 3. Phase 1 — Critical Bug Fixes & Correctness (`P0`)
+## 3. Phase 1 — Critical Bug Fixes & Correctness (`P0`) — *Completed*
 
-### 3.1 Fix Broken Knex Migration Syntax
-- **Problem**: [`src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js`](../src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js) still contains a stray character `s` on line 4 (`});s`), causing `SyntaxError` during `knex migrate:latest` on fresh deployments.
-- **Target Files**:
-  - `src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js`
-- **Implementation Spec**:
-  1. Remove the stray `s` on line 4.
-  2. Verify both `up` and `down` migrations parse cleanly.
-- **Acceptance Criteria**:
-  - `node -c src/backend/src/database/migrations/20250501185204_add_costs_to_provider.js` exits with code `0`.
-
-### 3.2 Fix Empty-Worker Crash, Timeout Off-by-One & Producer Reuse in `WorkerSchedulerController`
-- **Problem**: In [`src/backend/src/controllers/WorkerSchedulerController.js`](../src/backend/src/controllers/WorkerSchedulerController.js):
-  1. If `getActiveWorkers()` returns `[]`, `workers[restPosition].requests += requestBucket` (line 33) throws `TypeError`.
-  2. On timeout (`maxTentative === 0`), `for (let index = 1; index < difference; index++)` (line 69) pushes `difference - 1` items instead of `difference`.
-  3. `produce()` creates and disconnects a new `Kafka` client/producer on every message instead of reusing a persistent producer.
-- **Target Files**:
-  - `src/backend/src/controllers/WorkerSchedulerController.js`
-- **Implementation Spec**:
-  1. Guard `if (workers.length === 0) return reject(new Error('No active healthy workers available'));`.
-  2. Fix the timeout loop bound to `for (let index = 0; index < difference; index++)`.
-  3. Initialize a singleton Kafka producer at module/controller scope with reconnect handling.
-- **Acceptance Criteria**:
-  - Unit tests verify even/uneven request splitting, 0-worker rejection, and exact `difference` count on timeout.
-
-### 3.3 Harden Shell Parameter Handling in Orchestrator
-- **Problem**: In [`src/orchestrator/src/controllers/ScriptsController.js`](../src/orchestrator/src/controllers/ScriptsController.js), query parameters are still concatenated into shell strings (`strParams`) without validation, risking shell injection or malformed `TF_VAR_` flags.
-- **Target Files**:
-  - `src/orchestrator/src/controllers/ScriptsController.js`
-  - `src/orchestrator/scripts/provision.sh`
-  - `src/orchestrator/scripts/unprovision.sh`
-- **Implementation Spec**:
-  1. Validate `id` (numeric/UUID) and `usecase` (alphanumeric/slug, no `..` or `/`).
-  2. Validate `req.query` keys against `/^[a-zA-Z0-9_]+$/` before passing as `TF_VAR_<name>` environment variables via `execFile` / `spawn` `env` instead of raw shell string interpolation.
-- **Acceptance Criteria**:
-  - Invalid `usecase` or `TF_VAR` keys return HTTP `400`.
-  - `provision` and `unprovision` pass valid `TF_VAR_<name>` variables safely to Terraform.
-
-### 3.4 Fix Concurrency Race Condition in Halstead Metrics Extraction
-- **Problem**: [`src/backend/src/utils/metrics.js`](../src/backend/src/utils/metrics.js) stores `let allFilesContent = ''` at module scope (line 5), causing concurrent `GET /usecase/:id/getMetrics` calls to corrupt each other's source code buffer.
-- **Target Files**:
-  - `src/backend/src/utils/metrics.js`
-- **Implementation Spec**:
-  1. Make `readFilesRecursively(dir)` return a local string or array of chunks rather than mutating a module-level variable.
-- **Acceptance Criteria**:
-  - Parallel calls to `getMetricsFromSourceCode` for different use cases return independent, deterministic source payloads.
+All Phase 1 (`3.1`–`3.4`) items have been resolved and verified:
+- **3.1**: Removed stray `s` in `20250501185204_add_costs_to_provider.js`.
+- **3.2**: Guarded empty worker list, fixed timeout loop (`index = 0`), and added singleton Kafka producer reuse in `WorkerSchedulerController.js` (with tests in `src/backend/test/p0_fixes.test.js`).
+- **3.3**: Validated `id`, `usecase`, and `TF_VAR_*` query keys (returning HTTP `400` on invalid inputs) and switched `execShell.js` to `execFile` with `env` injection (with tests in `src/orchestrator/test/scripts_security.test.js`).
+- **3.4**: Removed module-level `allFilesContent` in `src/backend/src/utils/metrics.js` so `readFilesRecursively(dir)` returns a local buffer cleanly.
 
 ---
 
