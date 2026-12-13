@@ -1,5 +1,4 @@
-![logo](diagrams/logo.png)
-
+<img src="diagrams/logo.png" alt="logo" width="400" />
 
 ## Description
 
@@ -24,13 +23,13 @@ The Orama framework is composed by the following components running in Docker:
  - Halsteader: a complexity metrics extractor that uses halstead;
  - Predictor: a machine learning predictor pré-trained, encapsulated in a Flask (python) API.
 
-![arch](diagrams/arch.png)
+<img src="diagrams/arch.png" alt="logo" width="600" />
 
 ### Workflow
 
 The main workflow of the framework is shown in the follow diagram.
 
-![workflow](diagrams/workflow.png)
+<img src="diagrams/workflow.png" alt="logo" width="600" />
 
 
 ## Requisites
