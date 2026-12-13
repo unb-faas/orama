@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { Icon } from '@iconify/react';
 import searchFill from '@iconify/icons-eva/search-fill';
+import closeFill from '@iconify/icons-eva/close-fill';
 import trash2Fill from '@iconify/icons-eva/trash-2-fill';
 import roundFilterList from '@iconify/icons-ic/round-filter-list';
 // material
@@ -61,13 +62,28 @@ export default function ProviderListToolbar({ numSelected, filterName, onFilterN
         </Typography>
       ) : (
         <SearchStyle
-          value={filterName}
+          value={filterName || ''}
           onChange={onFilterName}
           placeholder="Search provider..."
           startAdornment={
             <InputAdornment position="start">
               <Box component={Icon} icon={searchFill} sx={{ color: 'text.disabled' }} />
             </InputAdornment>
+          }
+          endAdornment={
+            filterName ? (
+              <InputAdornment position="end">
+                <Tooltip title="Clear filter">
+                  <IconButton
+                    size="small"
+                    aria-label="Clear filter"
+                    onClick={() => onFilterName({ target: { value: '' } })}
+                  >
+                    <Icon icon={closeFill} width={18} height={18} />
+                  </IconButton>
+                </Tooltip>
+              </InputAdornment>
+            ) : null
           }
         />
       )}

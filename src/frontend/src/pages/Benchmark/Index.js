@@ -336,6 +336,19 @@ const Benchmarks = (props) => {
     setControl(!control);
   };
 
+  const handleClearFilters = () => {
+    localStorage.setItem('benchmark-search', '');
+    localStorage.setItem('benchmark-filter-providers', JSON.stringify([]));
+    localStorage.setItem('benchmark-filter-usecases', JSON.stringify([]));
+    localStorage.setItem('benchmark-filter-statuses', JSON.stringify([]));
+    setFilterName('');
+    setFilterProviders([]);
+    setFilterUsecases([]);
+    setFilterStatuses([]);
+    setPage(0);
+    setControl(!control);
+  };
+
   const checkWorkers = async () => {
     const worker_list = await api.list('worker','backend',{});
     return worker_list.data.data.filter(
@@ -483,6 +496,7 @@ const Benchmarks = (props) => {
             onFilterUsecases={handleFilterByUsecases}
             filterStatuses={filterStatuses}
             onFilterStatuses={handleFilterByStatuses}
+            onClearFilters={handleClearFilters}
             selected={selected}
             setSelected={setSelected}
             playBenchmark={playBenchmark}

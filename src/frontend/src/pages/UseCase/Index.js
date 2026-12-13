@@ -264,6 +264,17 @@ const UseCases = (props) => {
     setControl(!control);
   };
 
+  const handleClearFilters = () => {
+    localStorage.setItem('usecase-search', '');
+    localStorage.setItem('usecase-filter-providers', JSON.stringify([]));
+    localStorage.setItem('usecase-filter-statuses', JSON.stringify([]));
+    setFilterName('');
+    setFilterProvider([]);
+    setFilterStatuses([]);
+    setPage(0);
+    setControl(!control);
+  };
+
   const handleProvision = async (id) => {
     const row = DATALIST.find((element) => element.id === id);
     if (!row) return;
@@ -467,6 +478,7 @@ const UseCases = (props) => {
             onFilterProvider={handleFilterByProvider}
             filterStatuses={filterStatuses}
             onFilterStatuses={handleFilterByStatuses}
+            onClearFilters={handleClearFilters}
             getData={getData}
             handleProvision={handleProvision}
             handleUnprovision={handleUnprovision}

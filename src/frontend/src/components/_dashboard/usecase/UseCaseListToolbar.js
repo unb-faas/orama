@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { Icon } from '@iconify/react';
 import searchFill from '@iconify/icons-eva/search-fill';
+import closeFill from '@iconify/icons-eva/close-fill';
 import roundFilterList from '@iconify/icons-ic/round-filter-list';
 import outlineRefresh from '@iconify/icons-ic/outline-refresh';
 import cloudComputer from '@iconify/icons-grommet-icons/cloud-computer';
@@ -83,6 +84,7 @@ export default function UseCaseListToolbar(props) {
     onFilterProvider,
     filterStatuses = [],
     onFilterStatuses,
+    onClearFilters,
     getData,
     handleProvision,
     handleUnprovision,
@@ -119,13 +121,28 @@ export default function UseCaseListToolbar(props) {
       ) : (
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
           <SearchStyle
-            value={filterName}
+            value={filterName || ''}
             onChange={onFilterName}
             placeholder="Search use case..."
             startAdornment={
               <InputAdornment position="start">
                 <Box component={Icon} icon={searchFill} sx={{ color: 'text.disabled' }} />
               </InputAdornment>
+            }
+            endAdornment={
+              filterName ? (
+                <InputAdornment position="end">
+                  <Tooltip title="Clear search">
+                    <IconButton
+                      size="small"
+                      aria-label="Clear search"
+                      onClick={() => onFilterName({ target: { value: '' } })}
+                    >
+                      <Icon icon={closeFill} width={18} height={18} />
+                    </IconButton>
+                  </Tooltip>
+                </InputAdornment>
+              ) : null
             }
           />
           <FormControl size="small" sx={{ width: 220 }}>
@@ -228,6 +245,18 @@ export default function UseCaseListToolbar(props) {
               ))}
             </Select>
           </FormControl>
+          {onClearFilters && (Boolean(filterName && filterName.trim()) || filterProvider.length > 0 || filterStatuses.length > 0) && (
+            <Button
+              size="small"
+              variant="outlined"
+              color="inherit"
+              onClick={onClearFilters}
+              startIcon={<Icon icon={closeFill} />}
+              sx={{ height: 44, whiteSpace: 'nowrap' }}
+            >
+              Clear filters
+            </Button>
+          )}
         </Stack>
       )}
         

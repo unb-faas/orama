@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import { Icon } from '@iconify/react';
 import searchFill from '@iconify/icons-eva/search-fill';
+import closeFill from '@iconify/icons-eva/close-fill';
 import playCircleFilled from '@iconify/icons-ant-design/play-circle-filled';
 import sharpCompare from '@iconify/icons-ic/sharp-compare';
 import { useNavigate } from 'react-router-dom';
@@ -9,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { styled } from '@mui/material/styles';
 import {
   Box,
+  Button,
   Toolbar,
   Tooltip,
   IconButton,
@@ -84,6 +86,7 @@ export default function BenchmarkListToolbar(props) {
     onFilterUsecases,
     filterStatuses = [],
     onFilterStatuses,
+    onClearFilters,
     selected,
     playBenchmark
   } = props;
@@ -122,6 +125,21 @@ export default function BenchmarkListToolbar(props) {
               <InputAdornment position="start">
                 <Box component={Icon} icon={searchFill} sx={{ color: 'text.disabled' }} />
               </InputAdornment>
+            }
+            endAdornment={
+              filterName ? (
+                <InputAdornment position="end">
+                  <Tooltip title="Clear search">
+                    <IconButton
+                      size="small"
+                      aria-label="Clear search"
+                      onClick={() => onFilterName({ target: { value: '' } })}
+                    >
+                      <Icon icon={closeFill} width={18} height={18} />
+                    </IconButton>
+                  </Tooltip>
+                </InputAdornment>
+              ) : null
             }
           />
 
@@ -277,6 +295,19 @@ export default function BenchmarkListToolbar(props) {
               ))}
             </Select>
           </FormControl>
+
+          {onClearFilters && (Boolean(filterName && filterName.trim()) || filterProviders.length > 0 || filterUsecases.length > 0 || filterStatuses.length > 0) && (
+            <Button
+              size="small"
+              variant="outlined"
+              color="inherit"
+              onClick={onClearFilters}
+              startIcon={<Icon icon={closeFill} />}
+              sx={{ height: 44, whiteSpace: 'nowrap' }}
+            >
+              Clear filters
+            </Button>
+          )}
         </Stack>
       )}
 

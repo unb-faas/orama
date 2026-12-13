@@ -8,6 +8,7 @@ import trash2Outline from '@iconify/icons-eva/trash-2-outline';
 import eyeFill from '@iconify/icons-eva/eye-fill';
 import barChartFill from '@iconify/icons-eva/bar-chart-fill';
 import searchFill from '@iconify/icons-eva/search-fill';
+import closeFill from '@iconify/icons-eva/close-fill';
 import moreVerticalFill from '@iconify/icons-eva/more-vertical-fill';
 import arrowForwardOutline from '@iconify/icons-eva/arrow-forward-outline';
 import {
@@ -234,6 +235,24 @@ const Experiments = (props) => {
                 <InputAdornment position="start">
                   <Icon icon={searchFill} width={18} height={18} />
                 </InputAdornment>
+              }
+              endAdornment={
+                filterName ? (
+                  <InputAdornment position="end">
+                    <Tooltip title="Clear filter">
+                      <IconButton
+                        size="small"
+                        aria-label="Clear filter"
+                        onClick={() => {
+                          setFilterName('');
+                          setPage(0);
+                        }}
+                      >
+                        <Icon icon={closeFill} width={18} height={18} />
+                      </IconButton>
+                    </Tooltip>
+                  </InputAdornment>
+                ) : null
               }
             />
           </Box>
