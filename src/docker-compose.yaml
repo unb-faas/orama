@@ -139,6 +139,7 @@ services:
       - /usr/logs/backend:/tmp/logs
       - ./use-cases:/use-cases
       - ./data/datasets:/datasets
+      - ./data/trained_runs:/trained_runs
       
     links: 
         - database

@@ -36,7 +36,7 @@ import Page from '../../components/Page';
 import PageTitle from '../../components/PageTitle';
 import { api } from '../../services';
 import { withSnackbar } from '../../hooks/withSnackbar';
-import { downloadExperimentSeed } from '../../utils/seedGenerator';
+import { downloadExperimentSeed, downloadExperimentRoundSeed } from '../../utils/seedGenerator';
 import {
   computeExperimentEstimate,
   computeItemEstimate,
@@ -158,6 +158,20 @@ const ExperimentDetail = (props) => {
 
   const handleDeleteRun = (runId) => {
     setConfirmDeleteRun({ open: true, runId });
+  };
+
+  const handleGenerateRoundSeed = async (runId) => {
+    try {
+      const res = await api.get(`experiment/run/${runId}/export`);
+      if (!res?.data) {
+        props.showMessageError('Failed to export experiment round.');
+        return;
+      }
+      downloadExperimentRoundSeed(res.data);
+      props.showMessageSuccess('Experiment round seed generated successfully.');
+    } catch (e) {
+      props.showMessageError(`Failed to generate round seed: ${e}`);
+    }
   };
 
   const confirmDeleteRound = async () => {
@@ -492,6 +506,16 @@ const ExperimentDetail = (props) => {
                             >
                               Compare Executions
                             </Button>
+                            <Tooltip title="Generate Round Seed (.js)" arrow>
+                              <IconButton
+                                size="small"
+                                color="secondary"
+                                onClick={() => handleGenerateRoundSeed(run.id)}
+                                sx={{ border: '1px solid', borderColor: 'secondary.main', borderRadius: 1 }}
+                              >
+                                <Icon icon={codeOutline} width={18} height={18} />
+                              </IconButton>
+                            </Tooltip>
                             <IconButton
                               size="small"
                               color="error"

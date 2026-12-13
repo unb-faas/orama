@@ -931,6 +931,19 @@ module.exports = (app) => {
     )
 
   router
+    .route(`/experiment/run/:runId/export`)
+    .get(
+      v.runIdParam,
+      app.controllers.ExperimentController.exportRun
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Experiment']
+        #swagger.responses[200] = { description: "Exported" }
+        #swagger.responses[404] = { description: "Not Found" }
+        #swagger.responses[500] = { description: "Error on server" }
+      */
+    )
+
+  router
     .route(`/experiment/run/:runId`)
     .delete(
       v.runIdParam,
@@ -1008,6 +1021,17 @@ module.exports = (app) => {
       /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
         #swagger.tags = ['Training']
         #swagger.responses[200] = { description: "Started" }
+      */
+    );
+
+  router
+    .route(`/training/run/:id/export`)
+    .get(
+      v.idParam,
+      app.controllers.TrainingController.exportRun
+      /* >>> SWAGGER DOCUMENTATION (DONT DELETE) <<<
+        #swagger.tags = ['Training']
+        #swagger.responses[200] = { description: "Exported with artifacts" }
       */
     );
 

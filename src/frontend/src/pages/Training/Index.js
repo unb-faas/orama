@@ -353,10 +353,13 @@ const TrainingIndex = (props) => {
 
   const handleGenerateRunSeed = async (run) => {
     try {
-      const res = await api.get(`training/run/${run.id}`);
+      const res = await api.get(`training/run/${run.id}/export`);
       const fullRun = res?.data || run;
       downloadTrainingRunSeed(fullRun, models);
-      props.showMessageSuccess('Training run seed generated successfully.');
+      const fileCount = Object.keys(fullRun.artifacts || {}).length;
+      props.showMessageSuccess(
+        `Training run seed generated (${fileCount} artifact file(s) embedded).`
+      );
     } catch (err) {
       props.showMessageError(`Failed to generate seed: ${err.message}`);
     }

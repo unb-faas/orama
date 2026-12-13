@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const dao = require('../dao/TrainingDAO');
 const apis = require('../utils/apis');
 
@@ -359,6 +360,54 @@ module.exports = () => {
     }
   };
 
+  const exportRun = async (req, res) => {
+    try {
+      const run = await dao.getRunById(req.params.id);
+      if (!run || !run.id) return res.status(404).json({ error: 'Training run not found' });
+      const synced = await syncRunWithPredictor(run);
+      const { data: allModels = [] } = await dao.listModels({ size: 200 });
+      const modelIds = Array.isArray(synced.model_ids) ? synced.model_ids.map(Number) : [];
+      const modelsConfig = allModels
+        .filter((m) => modelIds.includes(Number(m.id)))
+        .map((m) => ({
+          id: m.id,
+          name: m.name,
+          architecture: m.architecture,
+          description: m.description,
+          hyperparameters: m.hyperparameters || {}
+        }));
+
+      const artifactDir = synced.artifact_dir || `/trained_runs/run_${synced.id}`;
+      const artifacts = {};
+      const collectDir = (dirPath, prefix = '') => {
+        if (!fs.existsSync(dirPath)) return;
+        for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+          const full = path.join(dirPath, entry.name);
+          const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) {
+            collectDir(full, rel);
+          } else if (entry.isFile()) {
+            if (entry.name === 'data.csv' && fs.statSync(full).size > 2 * 1024 * 1024) {
+              continue;
+            }
+            const gz = zlib.gzipSync(fs.readFileSync(full));
+            artifacts[rel] = gz.toString('base64');
+          }
+        }
+      };
+      collectDir(artifactDir);
+
+      return res.status(200).json({
+        ...synced,
+        models_config: modelsConfig,
+        artifacts_encoding: 'gzip+base64',
+        artifacts
+      });
+    } catch (error) {
+      return res.status(500).json(`Error: ${error}`);
+    }
+  };
+
   return {
     listModels,
     createModel,
@@ -367,6 +416,7 @@ module.exports = () => {
     getDatasetPreview,
     listRuns,
     getRun,
+    exportRun,
     startRun,
     removeRun,
     getPredictorConfig,

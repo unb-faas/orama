@@ -325,6 +325,50 @@ const deleteRun = async (runId) => {
   return conn('tb_experiment_run').where('id', runId).del();
 };
 
+const getRunExportData = async (runId) => {
+  const run = await getRunById(runId);
+  if (!run) return null;
+
+  const [experiment, runItems] = await Promise.all([
+    getById(run.id_experiment),
+    conn('tb_experiment_run_item').where('id_experiment_run', runId).orderBy('id', 'asc')
+  ]);
+
+  const execIds = runItems
+    .map((it) => it.id_benchmark_execution)
+    .filter((eid) => eid !== null && eid !== undefined);
+
+  let executions = [];
+  if (execIds.length > 0) {
+    const execRows = await conn('tb_benchmark_execution').whereIn('id', execIds).orderBy('id', 'asc');
+    const partialRows = await conn('tb_benchmark_execution_partial_result')
+      .whereIn('id_benchmark_execution', execIds)
+      .orderBy('id', 'asc');
+
+    const partialsByExec = {};
+    for (const pr of partialRows) {
+      if (!partialsByExec[pr.id_benchmark_execution]) {
+        partialsByExec[pr.id_benchmark_execution] = [];
+      }
+      partialsByExec[pr.id_benchmark_execution].push(pr);
+    }
+
+    executions = execRows.map((ex) => ({
+      ...ex,
+      partial_results: partialsByExec[ex.id] || []
+    }));
+  }
+
+  return {
+    experiment,
+    run: {
+      ...run,
+      items: runItems
+    },
+    executions
+  };
+};
+
 module.exports = {
   getById,
   getPage,
@@ -334,6 +378,7 @@ module.exports = {
   getItemsByExperiment,
   createRun,
   getRunById,
+  getRunExportData,
   updateRun,
   updateRunItem,
   deleteRun

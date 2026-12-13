@@ -470,7 +470,20 @@ const TrainingDetail = (props) => {
             <Tooltip title="Generate Knex Seed (.js)" arrow>
               <IconButton
                 color="secondary"
-                onClick={() => run && downloadTrainingRunSeed(run)}
+                onClick={async () => {
+                  if (!run) return;
+                  try {
+                    const res = await api.get(`training/run/${run.id}/export`);
+                    const fullRun = res?.data || run;
+                    downloadTrainingRunSeed(fullRun);
+                    const fileCount = Object.keys(fullRun.artifacts || {}).length;
+                    props.showMessageSuccess(
+                      `Training run seed generated (${fileCount} artifact file(s) embedded).`
+                    );
+                  } catch (err) {
+                    props.showMessageError(`Failed to generate seed: ${err.message}`);
+                  }
+                }}
                 sx={{ border: '1px solid', borderColor: 'secondary.main', borderRadius: 1 }}
               >
                 <Icon icon={codeOutline} width={20} height={20} />
