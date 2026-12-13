@@ -15,7 +15,7 @@ This project is the result of **Leonardo Rebouças de Carvalho**'s PhD, under th
 
 The Orama framework is composed by the following components running in Docker:
  - Gateway: an Nginx reverse proxy that exposes the Frontend and all service APIs under a single unified entrypoint (`FRONTEND_PORT`, default `3000`) with HTTP Basic Authentication validated against `AUTH_USERS` (direct backend API ports are disabled);
- - Frontend: a Node.js + React (Vite, Material-UI v5, ApexCharts) web application with `AUTH_USERS` authentication, interactive execution/comparison analytics (Mean, Median, Percentiles, One-Way ANOVA, Failures, Warmup), $2^k$ factorial design analysis, and ML code/cost prediction (see [`docs/features.md`](docs/features.md) for details);
+ - Frontend: a Node.js + React (Vite, Material-UI v5, ApexCharts) web application with `AUTH_USERS` authentication, interactive execution/comparison analytics (Mean, Median, Percentiles, One-Way ANOVA, Failures, Warmup), sequential multi-benchmark Experiments (Provision → Benchmark → Unprovision), $2^k$ factorial design analysis, and ML code/cost prediction (see [`docs/features.md`](docs/features.md) for details);
  - Backend: a Node.js + Express + Swagger application that receives and process requests from other services;
  - Database: a Postgres standalone instance;
  - Orchestrator: a Node.js + Express + Swagger + Terraform application that process provisioning and deprovisiong requests;

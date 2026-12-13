@@ -77,8 +77,8 @@ All five FaaS providers include standardized **2048 MB** benchmarks (`30` repeti
 - **Language Note:** Because `nodejs-24` is the only managed function runtime available in IBM Code Engine Functions, Hirschberg's algorithm was ported to single-file JavaScript, verified to produce the exact same alignment and score (`20433` on the full SARS-CoV-2 spike sequences) as the Python implementation. Keep this runtime difference in mind when comparing latency against Python-based providers.
 - **Blueprints:** Code Engine Project + Function (`ibm_code_engine_function`), IBM Cloud Object Storage bucket (`ibm_cos_bucket`), and `Writer` resource key (`ibm_resource_key`).
 - **Seeded Benchmarks:**
-  - `630`: `IBM ICE 1vCPU align (reduced)` (use case `430`, 3 repetitions, concurrences `[1, 5, 10]`).
-  - `694`–`697`: `IBM ICE 512mb/1024mb/2048mb/4096mb align` (use cases `494`–`497`, 10 repetitions, concurrences `[1, 20, 40, 60, 80, 100]`).
-  - `531`–`533`: `IBM ICE 2048mb align low/medium/high level` (use case `496`, 30 repetitions, concurrences `[1, 2, 4, 8, 16, 32]`).
+  - `630`: `ICE 1vCPU align (reduced)` (use case `430`, 3 repetitions, concurrences `[1, 5, 10]`).
+  - `694`–`697`: `ICE 512mb/1024mb/2048mb/4096mb align` (use cases `494`–`497`, 10 repetitions, concurrences `[1, 20, 40, 60, 80, 100]`).
+  - `531`–`533`: `ICE 2048mb align low/medium/high level` (use case `496`, 30 repetitions, concurrences `[1, 2, 4, 8, 16, 32]`).
 
 ![icealigner](../../diagrams/usecases/icealigner.png)
