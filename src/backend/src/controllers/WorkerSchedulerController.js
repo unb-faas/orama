@@ -1,6 +1,35 @@
 const { Kafka } = require("kafkajs");
 const KAFKA_URL = process.env.KAFKA_URL
 
+let kafkaClient = null;
+let sharedProducer = null;
+let producerConnecting = null;
+
+const getConnectedProducer = async () => {
+  if (!kafkaClient) {
+    kafkaClient = new Kafka({
+      clientId: "orama",
+      brokers: [KAFKA_URL],
+    });
+  }
+  if (!sharedProducer) {
+    sharedProducer = kafkaClient.producer();
+    sharedProducer.on("producer.disconnect", () => {
+      sharedProducer = null;
+      producerConnecting = null;
+    });
+  }
+  if (!producerConnecting) {
+    producerConnecting = sharedProducer.connect().catch((err) => {
+      sharedProducer = null;
+      producerConnecting = null;
+      throw err;
+    });
+  }
+  await producerConnecting;
+  return sharedProducer;
+};
+
 module.exports = (app) => {
   const schedule = async (parameters) => {      
     try {
@@ -66,7 +95,7 @@ module.exports = (app) => {
                     //Create a partial result with the difference between parameters.concurrence and requestBucket
                     const difference = parameters.concurrence - requestBucket
                     const errorSeries = []
-                    for (let index = 1; index < difference; index++) {
+                    for (let index = 0; index < difference; index++) {
                         errorSeries.push({
                             responseCode: "500",
                             success: "false",
@@ -134,24 +163,28 @@ module.exports = (app) => {
   };
 
   const produce = async (req, res) => {
-    const kafka = new Kafka({
-        clientId: "orama",
-        brokers: [KAFKA_URL],
-    });
-
     try {
       const { topic, content } = req.body;
-      const producer = kafka.producer();
-      await producer.connect();
-      await producer.send({
-        topic: topic,
-        messages: [content],
-      });
-      await producer.disconnect();
-      console.log("Produced on topic",topic)
-      return (res) ? res.status(200).json({ result: true }) : true
+      let producer = await getConnectedProducer();
+      try {
+        await producer.send({
+          topic: topic,
+          messages: [content],
+        });
+      } catch (sendErr) {
+        // Reconnect once if the cached producer connection dropped
+        sharedProducer = null;
+        producerConnecting = null;
+        producer = await getConnectedProducer();
+        await producer.send({
+          topic: topic,
+          messages: [content],
+        });
+      }
+      console.log("Produced on topic", topic);
+      return res ? res.status(200).json({ result: true }) : true;
     } catch (error) {
-      return (res) ? res.status(500).json(`Error: ${error}`) : true
+      return res ? res.status(500).json(`Error: ${error}`) : false;
     }
   };
 
