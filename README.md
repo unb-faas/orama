@@ -40,60 +40,15 @@ The main workflow of the framework is shown in the follow diagram.
 
 ### Providers Requirements
 
-To use this framework it is necessary to have accounts in the providers that you want to provision use cases. In addition, it is necessary to ensure that the user has the following permissions:
+To provision and benchmark use cases, you need active accounts and API credentials for the cloud providers you intend to use. Follow the step-by-step guides below to create the required users/service principals, permissions, and keys for `src/.env`:
 
-  - AWS
-    - **Permisions:**  
-      -  AmazonS3OutpostsFullAccess
-      -  AmazonS3ObjectLambdaExecutionRolePolicy
-      -  AmazonS3FullAccess
-      -  AmazonAPIGatewayInvokeFullAccess
-      -  AmazonDynamoDBFullAccess
-      -  AdministratorAccess
-      -  AmazonAPIGatewayAdministrator
-      -  AWSLambdaBasicExecutionRole
-      -  AmazonS3OutpostsFullAccess  
-    - **Credentials:**
-      - Obtain the ACCESS_KEY_ID and SECRET_ACCESS_KEY
-
-  - GCP
-    - **Permisions** 
-      - Cloud Datastore Owner
-      - Cloud Functions Admin
-      - Cloud Storage for Firebase Admin
-      - Compute Admin
-      - Role Administrator
-      - Security Admin
-      - Service Account User
-      - Storage Admin 
-     
-    - **Activate APIs**
-      - Cloud Build (https://console.developers.google.com/apis/api/cloudbuild.googleapis.com/overview?project=`YOUPROJECTNUMBER`)
-      - Cloud Functions (https://console.developers.google.com/apis/api/cloudfunctions.googleapis.com/overview?project=`YOUPROJECTNUMBER`)
-      - Cloud Firestore (https://console.developers.google.com/apis/api/cloudresourcemanager.googleapis.com/overview?project=`YOUPROJECTNUMBER`)
-    
-    - **Credentials:**
-      - Create a service account and get the .json file with the credentials keys
-
-  - Azure
-    
-    - **Credentials:**
-      - Obtain SUBSCRIPTION_ID, TENANT_ID, CLIENT_ID and CLIENT_SECRET keys
-
-  - Alibaba
-    - **Permissions:**  
-      - `AliyunFCFullAccess`, `AliyunOSSFullAccess`, `AliyunLogFullAccess` (required for SLS logging in Function Compute v3 blueprints), `AliyunOTSFullAccess` (for TableStore), and `AliyunVPCFullAccess` (if provisioning VPC/IaaS blueprints). `AliyunRAMFullAccess` is **not** required for the FaaS blueprints (`afccalc`, `afc2oss`, `afc2tablestore`).
-    - **Credentials:**
-      - Obtain the ALICLOUD_ACCESS_KEY and ALICLOUD_SECRET_KEY
-
-  - IBM Cloud
-    - **Permissions:**
-      - Access to IBM Cloud Code Engine
-      - Access to IBM Cloudant
-      - Access to IBM Cloud Object Storage
-      - IAM permissions to create and manage the required resources
-    - **Credentials:**
-      - Obtain the IBM Cloud API key
+| Provider | Required `.env` / File Credentials | Step-by-Step Guide |
+| :--- | :--- | :--- |
+| **AWS** | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | **[AWS Credentials Guide (`docs/credentials/aws.md`)](docs/credentials/aws.md)** |
+| **Google Cloud (GCP)** | `GCP_JSON_FILE` (`src/gcp.json`), `GCP_PROJECT_ID` | **[GCP Credentials Guide (`docs/credentials/gcp.md`)](docs/credentials/gcp.md)** |
+| **Microsoft Azure** | `AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | **[Azure Credentials Guide (`docs/credentials/azure.md`)](docs/credentials/azure.md)** |
+| **Alibaba Cloud** | `ALICLOUD_ACCESS_KEY`, `ALICLOUD_SECRET_KEY` | **[Alibaba Cloud Credentials Guide (`docs/credentials/alibaba.md`)](docs/credentials/alibaba.md)** |
+| **IBM Cloud** | `IBMCLOUD_API_KEY` | **[IBM Cloud Credentials Guide (`docs/credentials/ibm.md`)](docs/credentials/ibm.md)** |
 
 
 ## How to use
