@@ -66,6 +66,12 @@ const checkProviderCredentials = (providerKey) => {
     }
   }
 
+  if (providerKey === 'azure' && fs.existsSync('/root/.azure/azureProfile.json')) {
+    const filtered = missing.filter(v => v !== 'AZURE_CLIENT_ID' && v !== 'AZURE_CLIENT_SECRET');
+    missing.length = 0;
+    missing.push(...filtered);
+  }
+
   if (spec.checkFileVar && process.env[spec.checkFileVar]) {
     const filePath = process.env[spec.checkFileVar];
     try {
@@ -107,131 +113,131 @@ module.exports = (app) => {
 
   const getStatus = async (req, res) => {
     try {
-        const {id, usecase} = req.params
-        const paramErr = validateRouteParams(id, usecase)
-        if (paramErr) return res.status(400).json({ info: paramErr })
+      const { id, usecase } = req.params
+      const paramErr = validateRouteParams(id, usecase)
+      if (paramErr) return res.status(400).json({ info: paramErr })
 
-        const check = await execShell.command(`${scriptsPath}/checkProvisionExists.sh`,[id,usecase], true)
-            if (check){
-                result = await execShell.command(`${scriptsPath}/getStatus.sh`,[id,usecase], false)
-                return res.json(JSON.parse(result))
-        } else {
-            return res.status(204).json({"info":"Provision not found"})
-        }
+      const check = await execShell.command(`${scriptsPath}/checkProvisionExists.sh`, [id, usecase], true)
+      if (check) {
+        result = await execShell.command(`${scriptsPath}/getStatus.sh`, [id, usecase], false)
+        return res.json(JSON.parse(result))
+      } else {
+        return res.status(204).json({ "info": "Provision not found" })
+      }
     } catch (error) {
-        return res.status(500).json(`error: ${error}`)
+      return res.status(500).json(`error: ${error}`)
     }
   };
 
   const getUrls = async (req, res) => {
     try {
-        const {id, usecase} = req.params
-        const paramErr = validateRouteParams(id, usecase)
-        if (paramErr) return res ? res.status(400).json({ info: paramErr }) : {}
+      const { id, usecase } = req.params
+      const paramErr = validateRouteParams(id, usecase)
+      if (paramErr) return res ? res.status(400).json({ info: paramErr }) : {}
 
-        const check = await execShell.command(`${scriptsPath}/checkProvisionExists.sh`,[id,usecase], true)
-            if (check){
-                result = await execShell.command(`${scriptsPath}/getUrls.sh`,[id,usecase], false)
-                try{
-                    return (res)?res.json(JSON.parse(result)):JSON.parse(result)
-                } catch(error){
-                    return res.status(500).json({error:error})
-                }
-        } else {
-            return res ? res.status(404).json({"info":"Provision not found"}) : {}
+      const check = await execShell.command(`${scriptsPath}/checkProvisionExists.sh`, [id, usecase], true)
+      if (check) {
+        result = await execShell.command(`${scriptsPath}/getUrls.sh`, [id, usecase], false)
+        try {
+          return (res) ? res.json(JSON.parse(result)) : JSON.parse(result)
+        } catch (error) {
+          return res.status(500).json({ error: error })
         }
+      } else {
+        return res ? res.status(404).json({ "info": "Provision not found" }) : {}
+      }
     } catch (error) {
-        if (res) {
-          return res.status(500).json({error:error})
-        }
-        console.error('getUrls error:', error)
-        return {}
+      if (res) {
+        return res.status(500).json({ error: error })
+      }
+      console.error('getUrls error:', error)
+      return {}
     }
   };
 
   const provision = async (req, res) => {
     try {
-        const {id, usecase} = req.params
-        const paramErr = validateRouteParams(id, usecase)
-        if (paramErr) return res.status(400).json({ info: paramErr })
+      const { id, usecase } = req.params
+      const paramErr = validateRouteParams(id, usecase)
+      if (paramErr) return res.status(400).json({ info: paramErr })
 
-        const tfVars = buildTfVarEnv(req.query)
-        if (!tfVars.ok) {
-            return res.status(400).json({ info: `Invalid query parameter key: ${tfVars.invalidKey}` })
-        }
+      const tfVars = buildTfVarEnv(req.query)
+      if (!tfVars.ok) {
+        return res.status(400).json({ info: `Invalid query parameter key: ${tfVars.invalidKey}` })
+      }
 
-        const check = await execShell.command(`${scriptsPath}/checkUsecaseExists.sh`,[usecase], true)
-        if (check){
-            const credCheck = validateUsecaseCredentials(usecase)
-            if (!credCheck.configured){
-                return res.status(400).json({
-                    error: `Missing credentials for ${credCheck.label}: ${credCheck.missing.join(', ')}. Configure them in src/.env before provisioning.`,
-                    provider: credCheck.provider,
-                    missing: credCheck.missing
-                })
-            }
-            await apis.put(`usecase/${id}`,{provision_started_at:new Date().toISOString()},"backend")
-            await execShell.command(`${scriptsPath}/createProvisionFolder.sh`,[id,usecase], false)
-            execShell.command(`${scriptsPath}/provision.sh`,[id,usecase], false, tfVars.env).then(async () => {
-              const urls = await getUrls({params:{id:id,usecase:usecase}})
-              await apis.put(`usecase/${id}`,{urls:urls,provision_finished_at:new Date().toISOString()},"backend")
-            })
-            return res.json({"info":"Provision requested"})
-        } else {
-            return res.status(404).json({"info":"Use case not found"})
+      const check = await execShell.command(`${scriptsPath}/checkUsecaseExists.sh`, [usecase], true)
+      if (check) {
+        const credCheck = validateUsecaseCredentials(usecase)
+        if (!credCheck.configured) {
+          return res.status(400).json({
+            error: `Missing credentials for ${credCheck.label}: ${credCheck.missing.join(', ')}. Configure them in src/.env before provisioning.`,
+            provider: credCheck.provider,
+            missing: credCheck.missing
+          })
         }
+        await apis.put(`usecase/${id}`, { provision_started_at: new Date().toISOString() }, "backend")
+        await execShell.command(`${scriptsPath}/createProvisionFolder.sh`, [id, usecase], false)
+        execShell.command(`${scriptsPath}/provision.sh`, [id, usecase], false, tfVars.env).then(async () => {
+          const urls = await getUrls({ params: { id: id, usecase: usecase } })
+          await apis.put(`usecase/${id}`, { urls: urls, provision_finished_at: new Date().toISOString() }, "backend")
+        })
+        return res.json({ "info": "Provision requested" })
+      } else {
+        return res.status(404).json({ "info": "Use case not found" })
+      }
     } catch (error) {
-        return res.status(500).json(`error: ${error}`)
+      return res.status(500).json(`error: ${error}`)
     }
   };
 
   const unprovision = async (req, res) => {
     try {
-        const {id, usecase} = req.params
-        const paramErr = validateRouteParams(id, usecase)
-        if (paramErr) return res.status(400).json({ info: paramErr })
+      const { id, usecase } = req.params
+      const paramErr = validateRouteParams(id, usecase)
+      if (paramErr) return res.status(400).json({ info: paramErr })
 
-        const tfVars = buildTfVarEnv(req.query)
-        if (!tfVars.ok) {
-            return res.status(400).json({ info: `Invalid query parameter key: ${tfVars.invalidKey}` })
-        }
+      const tfVars = buildTfVarEnv(req.query)
+      if (!tfVars.ok) {
+        return res.status(400).json({ info: `Invalid query parameter key: ${tfVars.invalidKey}` })
+      }
 
-        await apis.put(`usecase/${id}`,{unprovision_started_at:new Date().toISOString()},"backend")
-        const check = await execShell.command(`${scriptsPath}/checkProvisionExists.sh`,[id,usecase], true)
-        if (check){
-            execShell.command(`${scriptsPath}/unprovision.sh`,[id,usecase], false, tfVars.env).then(async () => {
-                const urls = {}
-                await apis.put(`usecase/${id}`,{urls:urls,unprovision_finished_at:new Date().toISOString()},"backend")
-            })
-            return res.json({"info":"unprovision requested"})
-        } else {
-            return res.status(404).json({"info":"Provision not found"})
-        }
+      await apis.put(`usecase/${id}`, { unprovision_started_at: new Date().toISOString() }, "backend")
+      const check = await execShell.command(`${scriptsPath}/checkProvisionExists.sh`, [id, usecase], true)
+      if (check) {
+        execShell.command(`${scriptsPath}/unprovision.sh`, [id, usecase], false, tfVars.env).then(async () => {
+          const urls = {}
+          await apis.put(`usecase/${id}`, { urls: urls, unprovision_finished_at: new Date().toISOString() }, "backend")
+        })
+        return res.json({ "info": "unprovision requested" })
+      } else {
+        return res.status(404).json({ "info": "Provision not found" })
+      }
     } catch (error) {
-        return res.status(500).json(`error: ${error}`)
+      return res.status(500).json(`error: ${error}`)
     }
   };
-  
+
   const clearProvision = async (req, res) => {
     try {
-        const {id, usecase} = req.params
-        const paramErr = validateRouteParams(id, usecase)
-        if (paramErr) return res.status(400).json({ info: paramErr })
+      const { id, usecase } = req.params
+      const paramErr = validateRouteParams(id, usecase)
+      if (paramErr) return res.status(400).json({ info: paramErr })
 
-        await execShell.command(`${scriptsPath}/clearProvision.sh`,[id,usecase], false)
-        await apis.put(`usecase/${id}`,{
-            urls: {},
-            provision_started_at: null,
-            provision_finished_at: null,
-            unprovision_started_at: null,
-            unprovision_finished_at: null
-        },"backend")
-        return res.json({"info":"Provision cleared"})
+      await execShell.command(`${scriptsPath}/clearProvision.sh`, [id, usecase], false)
+      await apis.put(`usecase/${id}`, {
+        urls: {},
+        provision_started_at: null,
+        provision_finished_at: null,
+        unprovision_started_at: null,
+        unprovision_finished_at: null
+      }, "backend")
+      return res.json({ "info": "Provision cleared" })
     } catch (error) {
-        return res.status(500).json(`error: ${error}`)
+      return res.status(500).json(`error: ${error}`)
     }
   };
-  
+
   const getCredentialsStatus = async (req, res) => {
     try {
       const status = {};

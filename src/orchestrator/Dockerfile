@@ -6,6 +6,7 @@ WORKDIR "/orchestrator/src"
 ARG TERRAFORM_VERSION=1.17.3
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl grep unzip zip rsync \
+    && curl -sL https://aka.ms/InstallAzureCLIDeb | bash \
     && ARCH=$(dpkg --print-architecture) \
     && curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_${ARCH}.zip" -o /tmp/terraform.zip \
     && unzip -q /tmp/terraform.zip -d /usr/local/bin \

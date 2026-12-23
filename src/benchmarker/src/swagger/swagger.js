@@ -41,6 +41,7 @@ async function generateOutput () {
 }
 
 async function readOutput (app) {
+  if (!fs.existsSync(outputFile)) return;
   const swaggerFile = require(`./${swaggerOutput}`)
   delete swaggerFile.host
   swaggerFile.basePath = '/benchmarker/'

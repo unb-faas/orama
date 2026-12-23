@@ -21,7 +21,7 @@ variable "TENANT_ID" {
 
 variable "region" {
   type = string
-  default = "westus"
+  default = "eastus2"
 }
 
 variable "memory" {
